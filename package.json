@@ -1,0 +1,54 @@
+{
+  "name": "pi-kit-agent-resources",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone shared skills and normal Pi extensions",
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.pi.json",
+    "test": "node scripts/test-resources.mjs"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-agent-core": "1.8.0",
+    "@earendil-works/pi-tui": "1.8.0",
+    "typebox": "1.3.27",
+    "@types/node": "24.19.2",
+    "typescript": "5.9.3"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=26"
+  },
+  "files": [
+    "skills/",
+    "extensions/",
+    "defaults/",
+    "licenses/",
+    "LICENSE",
+    "README.md",
+    "!**/tests/**",
+    "!**/tsconfig*.json",
+    "!**/*.tsbuildinfo"
+  ],
+  "pi": {
+    "extensions": [
+      "./extensions/task/index.ts",
+      "./extensions/handoff/index.ts",
+      "./extensions/orchestration/index.ts",
+      "./extensions/web-search/index.ts",
+      "./extensions/workflow/index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  }
+}
