@@ -2,7 +2,7 @@ import { execFile, type ExecFileException } from "node:child_process";
 import { opendir, readFile, stat, unlink } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
-import { DynamicBorder, getAgentDir, SessionManager, type ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { DynamicBorder, getAgentDir, SessionManager, type ExtensionAPI, type ExtensionCommandContext } from "@earendil-works/pi-coding-agent";
 import { Container, fuzzyFilter, Input, SelectList, Text, type SelectItem } from "@earendil-works/pi-tui";
 
 const SNAPSHOT_LIMIT = 20_000;
@@ -23,11 +23,13 @@ async function readScopes(cwd: string): Promise<string[]> {
   if (!config || typeof config !== "object" || Array.isArray(config)) {
     throw new Error(`Expected a configuration object in ${configPath}`);
   }
-  if (!Object.hasOwn(config, "scope") && Object.hasOwn(config, "root") && typeof config.root !== "string") {
-    throw new Error(`Expected a nonempty legacy root path in ${configPath}`);
+  let value: unknown = [];
+  if (Object.hasOwn(config, "scope")) {
+    value = config.scope;
+  } else if (Object.hasOwn(config, "root")) {
+    if (typeof config.root !== "string") throw new Error(`Expected a nonempty legacy root path in ${configPath}`);
+    value = config.root;
   }
-  const value = Object.hasOwn(config, "scope") ? config.scope
-    : Object.hasOwn(config, "root") ? config.root : [];
   const paths = Array.isArray(value) ? value : [value];
   const scopes = paths.map((path) => {
     if (typeof path !== "string" || !path.trim() || path.includes("\0") || !isAbsolute(expandHome(path))) {
@@ -85,6 +87,148 @@ async function listParent(parent: string): Promise<{ items: SelectItem[]; warnin
   }
 }
 
+function explicitQuery(query: string) {
+  const expanded = expandHome(query);
+  if (!isAbsolute(expanded) || query.includes("\0")) return undefined;
+  const listChildren = query.endsWith("/") || query === "~";
+  return {
+    path: resolve(expanded),
+    parent: listChildren ? expanded : dirname(expanded),
+    prefix: listChildren ? "" : basename(expanded),
+  };
+}
+
+async function pickDirectory(ctx: ExtensionCommandContext) {
+  if (ctx.mode !== "tui") {
+    ctx.ui.notify("The directory picker requires interactive mode. Use /move <path> instead.", "warning");
+    return;
+  }
+
+  const cwd = ctx.cwd;
+  const scopes = await readScopes(cwd);
+  const snapshots = await Promise.all(scopes.map((scope) => discoverScope(scope, cwd)));
+  const scopeItems = scopes.map((scope) => ({ value: scope, label: `Scope — ${displayPath(scope)}` }));
+  const directories = [...new Map(snapshots.flatMap((snapshot) => snapshot.items)
+    .sort((a, b) => a.label.localeCompare(b.label)).map((item) => [item.value, item])).values()];
+  const warnings = snapshots.flatMap((snapshot) => snapshot.warning ? [snapshot.warning] : []);
+  const candidates = [...scopeItems, ...directories];
+
+  return ctx.ui.custom<string | undefined>((tui, theme, keybindings, done) => {
+    const container = new Container();
+    const input = new Input({ prompt: "Search: ", placeholder: "Directory name or ~/path…" });
+    const listContainer = new Container();
+    const status = new Text("", 0, 0);
+    const parents = new Map<string, Awaited<ReturnType<typeof listParent>>>();
+    const pending = new Set<string>();
+    let closed = false;
+    let list: SelectList;
+    const finish = (value: string | undefined) => {
+      if (closed) return;
+      closed = true;
+      done(value);
+    };
+
+    async function requestParent(parent: string) {
+      if (parents.has(parent) || pending.has(parent)) return;
+      pending.add(parent);
+      const result = await listParent(parent);
+      pending.delete(parent);
+      if (closed) return;
+      parents.set(parent, result);
+      if (explicitQuery(input.getValue())?.parent !== parent) return;
+      updateList(true);
+      container.invalidate();
+      tui.requestRender();
+    }
+
+    function choices(query: string) {
+      const explicit = explicitQuery(query);
+      if (!explicit) return { items: fuzzyFilter(candidates, query, item => item.label).slice(0, 50) };
+
+      void requestParent(explicit.parent);
+      const cached = parents.get(explicit.parent);
+      const matches = fuzzyFilter(cached?.items ?? [], explicit.prefix, item => basename(item.value)).slice(0, 50);
+      const direct = { value: explicit.path, label: `Use path — ${displayPath(explicit.path)}` };
+      return { items: [direct, ...matches], warning: cached?.warning };
+    }
+
+    function updateList(preserve = false) {
+      if (closed) return;
+      const previous = preserve ? list?.getSelectedItem()?.value : undefined;
+      const { items, warning } = choices(input.getValue());
+      list = new SelectList(items, 10, {
+        selectedPrefix: (text) => theme.fg("accent", text),
+        selectedText: (text) => theme.fg("accent", text),
+        description: (text) => theme.fg("muted", text),
+        scrollInfo: (text) => theme.fg("dim", text),
+        noMatch: () => theme.fg("warning", "  No matching directories"),
+      });
+      list.onSelect = (item) => finish(item.value);
+      list.onCancel = () => finish(undefined);
+      const index = previous === undefined ? -1 : items.findIndex((item) => item.value === previous);
+      list.setSelectedIndex(index < 0 ? 0 : index);
+      listContainer.clear();
+      listContainer.addChild(list);
+      status.setText([...warnings, warning].filter(Boolean).join("\n"));
+    }
+    updateList();
+
+    container.addChild(new DynamicBorder((text) => theme.fg("accent", text)));
+    container.addChild(new Text("Move session — Scope", 0, 0));
+    container.addChild(input);
+    container.addChild(listContainer);
+    container.addChild(status);
+    container.addChild(new Text("Type to filter • ↑↓ navigate • enter select • esc cancel", 0, 0));
+    container.addChild(new DynamicBorder((text) => theme.fg("accent", text)));
+
+    return {
+      get focused() { return input.focused; },
+      set focused(value: boolean) { input.focused = value; },
+      dispose() { closed = true; },
+      render: (width: number) => container.render(width),
+      invalidate: () => container.invalidate(),
+      handleInput(data: string) {
+        if (closed) return;
+        if ((["tui.select.up", "tui.select.down", "tui.select.confirm", "tui.select.cancel"] as const)
+          .some((action) => keybindings.matches(data, action))) {
+          list.handleInput(data);
+        } else {
+          const previous = input.getValue();
+          input.handleInput(data);
+          if (input.getValue() !== previous) updateList();
+        }
+        if (!closed) {
+          container.invalidate();
+          tui.requestRender();
+        }
+      },
+    };
+  });
+}
+
+async function moveSession(ctx: ExtensionCommandContext, source: string, target: string) {
+  // Pi exposes this on SessionManager but not its read-only extension type.
+  // Passing getSessionDir() would pin ordinary sessions to their old cwd.
+  const manager = ctx.sessionManager;
+  const customDir = "getCustomSessionDir" in manager && typeof manager.getCustomSessionDir === "function"
+    ? manager.getCustomSessionDir() : undefined;
+  await ctx.waitForIdle();
+  const fork = SessionManager.forkFrom(source, target, customDir);
+  const sessionFile = fork.getSessionFile();
+  if (!sessionFile) throw new Error("Failed to create the moved session");
+
+  const result = await ctx.switchSession(sessionFile, {
+    withSession: async (ctx) => {
+      ctx.ui.notify(`Moved session to ${target}`, "info");
+    },
+  });
+
+  if (result.cancelled) {
+    await unlink(sessionFile);
+    ctx.ui.notify("Move cancelled", "info");
+  }
+}
+
 export default function (pi: ExtensionAPI) {
   pi.registerCommand("move", {
     description: "Continue this session in another working directory (usage: /move [path]; opens a scoped directory picker)",
@@ -96,123 +240,8 @@ export default function (pi: ExtensionAPI) {
       }
 
       try {
-        let path = args.trim();
-        if (!path) {
-          if (ctx.mode !== "tui") {
-            ctx.ui.notify("The directory picker requires interactive mode. Use /move <path> instead.", "warning");
-            return;
-          }
-
-          const cwd = ctx.cwd;
-          const scopes = await readScopes(cwd);
-          const snapshots = await Promise.all(scopes.map((scope) => discoverScope(scope, cwd)));
-          const scopeItems = scopes.map((scope) => ({ value: scope, label: `Scope — ${displayPath(scope)}` }));
-          const directories = [...new Map(snapshots.flatMap((snapshot) => snapshot.items)
-            .sort((a, b) => a.label.localeCompare(b.label)).map((item) => [item.value, item])).values()];
-          const warnings = snapshots.flatMap((snapshot) => snapshot.warning ? [snapshot.warning] : []);
-
-          const selected = await ctx.ui.custom<string | undefined>((tui, theme, keybindings, done) => {
-            const container = new Container();
-            const input = new Input({ prompt: "Search: ", placeholder: "Directory name or ~/path…" });
-            const listContainer = new Container();
-            const status = new Text("", 0, 0);
-            const parents = new Map<string, Awaited<ReturnType<typeof listParent>>>();
-            const pending = new Set<string>();
-            let closed = false;
-            let list: SelectList;
-            const finish = (value: string | undefined) => {
-              if (closed) return;
-              closed = true;
-              done(value);
-            };
-            const explicitQuery = () => {
-              const query = input.getValue();
-              const expanded = expandHome(query);
-              if (!isAbsolute(expanded) || query.includes("\0")) return undefined;
-              return { path: expanded, parent: query.endsWith("/") || query === "~" ? expanded : dirname(expanded),
-                prefix: query.endsWith("/") || query === "~" ? "" : basename(expanded) };
-            };
-            const updateList = (preserve = false) => {
-              if (closed) return;
-              const previous = preserve ? list?.getSelectedItem()?.value : undefined;
-              const query = input.getValue();
-              const explicit = explicitQuery();
-              let items: SelectItem[];
-              let parentWarning: string | undefined;
-              if (explicit) {
-                const cached = parents.get(explicit.parent);
-                parentWarning = cached?.warning;
-                const matches = fuzzyFilter(cached?.items ?? [], explicit.prefix, (item) => basename(item.value)).slice(0, 50);
-                items = [{ value: resolve(explicit.path), label: `Use path — ${displayPath(resolve(explicit.path))}` }, ...matches];
-                if (!cached && !pending.has(explicit.parent)) {
-                  const parent = explicit.parent;
-                  pending.add(parent);
-                  void listParent(parent).then((result) => {
-                    if (closed) return;
-                    parents.set(parent, result);
-                    pending.delete(parent);
-                    if (explicitQuery()?.parent === parent) {
-                      updateList(true);
-                      container.invalidate();
-                      tui.requestRender();
-                    }
-                  });
-                }
-              } else {
-                items = fuzzyFilter([...scopeItems, ...directories], query, (item) => item.label).slice(0, 50);
-              }
-              list = new SelectList(items, 10, {
-                selectedPrefix: (text) => theme.fg("accent", text),
-                selectedText: (text) => theme.fg("accent", text),
-                description: (text) => theme.fg("muted", text),
-                scrollInfo: (text) => theme.fg("dim", text),
-                noMatch: () => theme.fg("warning", "  No matching directories"),
-              });
-              list.onSelect = (item) => finish(item.value);
-              list.onCancel = () => finish(undefined);
-              const index = previous === undefined ? -1 : items.findIndex((item) => item.value === previous);
-              list.setSelectedIndex(index < 0 ? 0 : index);
-              listContainer.clear();
-              listContainer.addChild(list);
-              status.setText([...warnings, parentWarning].filter(Boolean).join("\n"));
-            };
-            updateList();
-
-            container.addChild(new DynamicBorder((text) => theme.fg("accent", text)));
-            container.addChild(new Text("Move session — Scope", 0, 0));
-            container.addChild(input);
-            container.addChild(listContainer);
-            container.addChild(status);
-            container.addChild(new Text("Type to filter • ↑↓ navigate • enter select • esc cancel", 0, 0));
-            container.addChild(new DynamicBorder((text) => theme.fg("accent", text)));
-
-            return {
-              get focused() { return input.focused; },
-              set focused(value: boolean) { input.focused = value; },
-              dispose() { closed = true; },
-              render: (width: number) => container.render(width),
-              invalidate: () => container.invalidate(),
-              handleInput(data: string) {
-                if (closed) return;
-                if ((["tui.select.up", "tui.select.down", "tui.select.confirm", "tui.select.cancel"] as const)
-                  .some((action) => keybindings.matches(data, action))) {
-                  list.handleInput(data);
-                } else {
-                  const previous = input.getValue();
-                  input.handleInput(data);
-                  if (input.getValue() !== previous) updateList();
-                }
-                if (!closed) {
-                  container.invalidate();
-                  tui.requestRender();
-                }
-              },
-            };
-          });
-          if (selected === undefined) return;
-          path = selected;
-        }
-
+        const path = args.trim() || await pickDirectory(ctx);
+        if (!path) return;
         const target = resolve(ctx.cwd, path);
         if (!(await stat(target)).isDirectory()) {
           ctx.ui.notify(`Not a directory: ${target}`, "error");
@@ -222,24 +251,9 @@ export default function (pi: ExtensionAPI) {
           ctx.ui.notify(`Session is already in ${target}`, "info");
           return;
         }
-
-        await ctx.waitForIdle();
-        const fork = SessionManager.forkFrom(source, target);
-        const sessionFile = fork.getSessionFile();
-        if (!sessionFile) throw new Error("Failed to create the moved session");
-
-        const result = await ctx.switchSession(sessionFile, {
-          withSession: async (ctx) => {
-            ctx.ui.notify(`Moved session to ${target}`, "info");
-          },
-        });
-
-        if (result.cancelled) {
-          await unlink(sessionFile);
-          ctx.ui.notify("Move cancelled", "info");
-        }
+        await moveSession(ctx, source, target);
       } catch (error) {
-        ctx.ui.notify(error instanceof Error ? error.message : String(error), "error");
+        ctx.ui.notify(message(error), "error");
       }
     },
   });

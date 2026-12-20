@@ -21,7 +21,7 @@ try {
   assert.equal(manifest.name, "pi-kit-agent-resources");
   assert.equal(manifest.engines.node, ">=26");
   assert.deepEqual(manifest.pi, {
-    extensions: ["./extensions/task/index.ts", "./extensions/handoff/index.ts", "./extensions/orchestration/index.ts", "./extensions/web-search/index.ts", "./extensions/workflow/index.ts"],
+    extensions: ["./extensions/task/index.ts", "./extensions/web-search/index.ts"],
     skills: ["./skills"],
   });
   const supplied = ["@earendil-works/pi-coding-agent", "@earendil-works/pi-ai", "@earendil-works/pi-agent-core", "@earendil-works/pi-tui", "typebox"];
@@ -80,8 +80,9 @@ try {
   await loader.reload();
   const loaded = loader.getExtensions();
   assert.deepEqual(loaded.errors, []);
-  assert.deepEqual(loaded.extensions.map(e => e.path).sort(), manifest.pi.extensions.map(path => join(packaged, path)).sort(), "Only the five manifest defaults load through ordinary package settings");
-  for (const name of ["task", "handoff_start", "orchestration", "web_search", "workflow"]) assert.equal(loaded.extensions.filter(e => e.tools.has(name)).length, 1, `Exactly one ${name} owner`);
+  assert.deepEqual(loaded.extensions.map(e => e.path).sort(), manifest.pi.extensions.map(path => join(packaged, path)).sort(), "Only the two manifest defaults load through ordinary package settings");
+  for (const name of ["task", "web_search"]) assert.equal(loaded.extensions.filter(e => e.tools.has(name)).length, 1, `Exactly one ${name} owner`);
+  assert.ok(!files.some(path => /^(extensions\/(workflow|orchestration|handoff)|skills\/orchestrate)\//.test(path)));
   for (const name of ["continue", "move", "no-sleep", "view"]) {
     assert.ok(files.includes(`extensions/${name}/index.ts`), `Optional ${name} source ships`);
     assert.ok(!loaded.extensions.some(e => e.path === join(packaged, "extensions", name, "index.ts")), `Optional ${name} remains disabled`);
@@ -95,12 +96,12 @@ try {
     try { await readFile(join(packaged, "skills", entry.name, "SKILL.md")); skillDirectories.push(entry.name); }
     catch (error) { if (error.code !== "ENOENT") throw error; }
   }
-  assert.equal(skills.skills.length, 14, "Preserve the selected discovered skill inventory");
+  assert.equal(skills.skills.length, 13, "Preserve the selected discovered skill inventory");
   assert.deepEqual(skills.skills.map(skill => skill.name).sort(), skillDirectories.sort());
   for (const name of ["research", "plan", "deliver", "review"]) assert.equal(skills.skills.filter(skill => skill.name === name).length, 1);
   assert.ok(!skills.skills.some(skill => skill.name === "search-browser"), "Retired Search browser skill is not discovered");
   assert.ok(!skills.skills.some(skill => ["engineering", "to-linear", "context"].includes(skill.name)));
-  console.log(`PASS: stock local Pi package discovers five extension owners and ${skills.skills.length} skills from ${files.length} npm dry-run files; optional resources ship without auto-loading.`);
+  console.log(`PASS: stock local Pi package discovers two extension owners and ${skills.skills.length} skills from ${files.length} npm dry-run files; optional resources ship without auto-loading.`);
 } finally {
   for (const [key, value] of Object.entries(previous)) if (value === undefined) delete process.env[key]; else process.env[key] = value;
   await rm(scratch, { recursive: true, force: true });

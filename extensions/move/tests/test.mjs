@@ -91,6 +91,7 @@ try {
   const count = (await calls()).length;
   opened.ui.handleInput("\r"); await opened.result;
   assert.equal(switches.at(-1).cwd, join(work, "nested/project"));
+  assert.equal(dirname(switches.at(-1).path), source.getSessionDir(), "custom session storage follows the fork");
   assert.deepEqual(order.slice(-2), ["idle", "switch"]);
   assert.equal((await calls()).length, count);
   const args = (await calls()).find(args => args.at(-1) === work);
@@ -167,6 +168,14 @@ try {
   ctx.sessionManager = SessionManager.inMemory(cwd); await command.handler(other, ctx); assert.match(notices.at(-1)[0], /unsaved/);
   assert.equal(switches.length, switchCount + 1);
   assert.equal(source.getCwd(), cwd);
+
+  const ordinary = SessionManager.create(cwd);
+  ordinary.appendMessage({ role: "user", content: "Retain this history", timestamp: 1 });
+  ctx.sessionManager = ordinary;
+  await command.handler(other, ctx);
+  assert.equal(switches.length, switchCount + 2);
+  assert.equal(dirname(switches.at(-1).path), SessionManager.create(other).getSessionDir(),
+    "default storage follows the destination, not the source directory");
   console.log("PASS: move command scoped discovery, explicit completion lifecycle, real ENOENT fallback, and session fork/switch contracts (host and fd process boundary controlled)");
 } finally {
   for (const [key, value] of Object.entries(before)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; }

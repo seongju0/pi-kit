@@ -35,41 +35,16 @@ try {
   const delegation = await readFile(join(agentDir, "skills/herdr/references/delegation.md"), "utf8");
   assert.match(delegation, /Delegated report:/);
   assert.match(delegation, /installed-by: herdr-chat/);
-  const deliver = await readFile(join(agentDir, "skills/deliver/SKILL.md"), "utf8");
-  assert.match(deliver, /An explicit user model\/reviewer override wins for the requested stage/);
-  assert.match(deliver, /plan\/references\/collaboration\.md#pi-planning-model-and-launch/);
-  assert.doesNotMatch(deliver, /\| Plan, when needed \| `openai\//);
-  const plan = await readFile(join(agentDir, "skills/plan/SKILL.md"), "utf8");
-  const planningCollaboration = await readFile(join(agentDir, "skills/plan/references/collaboration.md"), "utf8");
-  assert.match(plan, /This skill owns planning collaboration and planning-child model defaults/);
-  assert.match(plan, /references\/collaboration\.md/);
-  assert.match(planningCollaboration, /`openai-codex\/gpt-6\.3-astra`/);
-  assert.match(planningCollaboration, /Keep the same child for follow-up exchanges within this planning assignment/);
-  assert.match(planningCollaboration, /A delegated planner is a leaf/);
-  assert.match(planningCollaboration, /No thinking level is prescribed/);
-  assert.match(planningCollaboration, /The parent reads the complete result, independently verifies consequential claims/);
-  assert.match(deliver, /\| Implement and remediation \| `openai-codex\/gpt-6\.1-sol` \|/);
-  assert.match(deliver, /review\/references\/orchestration\.md#pi-reviewer-models-and-launch/);
-  assert.doesNotMatch(deliver, /anthropic\/claude-opus-5-5|AGY by default in Pi/);
-  assert.match(deliver, /Explicitly assign the coordinator role and permission for at most four sequential specialist leaves/);
-  assert.match(deliver, /observe and explicitly pass the parent's current physical model/);
-  const review = await readFile(join(agentDir, "skills/review/SKILL.md"), "utf8");
-  const reviewOrchestration = await readFile(join(agentDir, "skills/review/references/orchestration.md"), "utf8");
-  const peerReview = await readFile(join(agentDir, "skills/peer-review/SKILL.md"), "utf8");
-  assert.match(review, /This skill owns review orchestration and reviewer-model defaults/);
-  assert.match(review, /Leaves never launch agents/);
-  assert.match(peerReview, /review\/references\/orchestration\.md/);
-  assert.match(reviewOrchestration, /\| Delegated review coordinator or single full-review child \| `anthropic\/claude-opus-5-5` \|/);
-  assert.match(reviewOrchestration, /\| Specialist pass or focused re-review child \| `anthropic\/claude-opus-5-5` \|/);
-  assert.match(reviewOrchestration, /These defaults apply to Pi reviewer children in direct, peer and delivery review/);
-  assert.match(reviewOrchestration, /A direct review or peer-review request includes the bounded read-only specialist delegation/);
-  assert.match(reviewOrchestration, /\[AGY review\]\(\.\.\/\.\.\/agy-review\/SKILL\.md\)/);
-  assert.match(reviewOrchestration, /Focused re-review retains the selected route\/model/);
-  assert.match(reviewOrchestration, /No thinking level is prescribed/);
-  for (const guidance of [deliver, delegation]) {
-    assert.match(guidance, /missing `HC_TERMINAL_ID`, Core, template or launcher blocks delegated (?:Pi )?stages, including plain Pi outside Herdr/);
-    assert.match(guidance, /(?:fallback does not apply to Pi|fallback belongs to non-Pi harnesses only)/);
+  for (const path of ["research/SKILL.md", "plan/SKILL.md", "plan/references/collaboration.md",
+    "implement/SKILL.md", "review/SKILL.md", "review/references/orchestration.md",
+    "peer-review/SKILL.md", "deliver/SKILL.md", "engineering/delegation.md"]) {
+    const guidance = await readFile(join(agentDir, "skills", path), "utf8");
+    assert.doesNotMatch(guidance, /HC_TERMINAL_ID|herdr|workflow-progress|hc send|anthropic\/claude|openai-codex\//i, path);
   }
+  assert.match(delegation, /missing .* blocks the assignment/i);
+  assert.match(delegation, /anthropic\/claude-opus-5-5/);
+  assert.match(delegation, /openai-codex\/gpt-6\.3-astra/);
+  assert.match(delegation, /openai-codex\/gpt-6\.1-sol/);
   const agyReview = await readFile(join(agentDir, "skills/agy-review/SKILL.md"), "utf8");
   assert.match(agyReview, /references\/delegation\.md/);
   assert.match(agyReview, /references\/child-setup\.md/, "Main recipe delegates launch mechanics to child setup");
@@ -91,7 +66,8 @@ try {
   const timestamp = 1733234400000;
   const assistant = content => ({ role: "assistant", content, api: model.api, provider: model.provider, model: model.id,
     usage, stopReason: "stop", timestamp });
-  const supported = ["read", "bash", "edit", "write", "task", "orchestration", "handoff_start", "web_search"];
+  const supported = ["read", "bash", "edit", "write", "task", "web_search"];
+  const retired = ["subagent", "agy_review", "pi_session_start", "handoff_start", "workflow", "orchestration"];
 
   // These effects are outside this offline scenario. Do not substitute history,
   // discovery, session projection or extension lifecycle decisions. The async
@@ -107,11 +83,11 @@ try {
     assert.deepEqual(resourceLoader.getExtensions().errors, []);
     const skills = resourceLoader.getSkills();
     assert.deepEqual(skills.diagnostics, []);
-    for (const name of ["herdr", "deliver", "plan", "implement", "review", "peer-review", "orchestrate", "agy-review"]) {
+    for (const name of ["herdr", "deliver", "plan", "implement", "review", "peer-review", "agy-review"]) {
       assert.equal(skills.skills.filter(skill => skill.name === name).length, 1, `${name} discovered from copied resources`);
     }
-    assert.ok(!skills.skills.some(skill => ["pi-session", "handoff"].includes(skill.name)), "No separate old or new handoff skill");
-    assert.equal(resourceLoader.getExtensions().extensions.filter(extension => extension.commands.has("handoff")).length, 1);
+    assert.ok(!skills.skills.some(skill => ["orchestrate", "pi-session", "handoff"].includes(skill.name)), "No separate old or new handoff skill");
+    assert.equal(resourceLoader.getExtensions().extensions.filter(extension => extension.commands.has("handoff")).length, 0);
     mock.method(childProcess.ChildProcess.prototype, "spawn", forbidden("spawn"));
     for (const name of ["spawnSync", "execSync", "execFileSync"]) mock.method(childProcess, name, forbidden(name));
     syncBuiltinESMExports();
@@ -143,6 +119,15 @@ try {
       arguments: { name: "historical independent chat", task: "Historical handoff: never replay", permissions: "Historical evidence only" } }]), stopReason: "toolUse" } });
     append("pi-start-result", { type: "message", message: { role: "toolResult", toolCallId: "old-pi-start", toolName: "pi_session_start",
       content: [{ type: "text", text: "Historical native Pi ready; file reading unverified" }], details: { status: "ready", attemptId: "old-chat", hostTerminal: "told", handoffRead: "unverified" }, isError: false, timestamp } });
+    append("old-progress", { type: "custom", customType: "herdr-workflow-v1", data: { title: "LEGACY_PROGRESS_ONLY" } });
+    for (const name of ["handoff_start", "workflow", "orchestration"]) {
+      const callId = "old-" + name;
+      append(callId, { type: "message", message: { ...assistant([{ type: "toolCall", id: callId, name,
+        arguments: name === "handoff_start" ? { task: "Historical task only", permissions: "Read only" }
+          : { action: name === "workflow" ? "read" : "list" } }]), stopReason: "toolUse" } });
+      append(callId + "-result", { type: "message", message: { role: "toolResult", toolCallId: callId,
+        toolName: name, content: [{ type: "text", text: "Historical record" }], details: {}, isError: false, timestamp } });
+    }
     if (compacted) append("compaction", { type: "compaction", summary: "Historical request summarized; old child must not reopen",
       firstKeptEntryId: "old-call", tokensBefore: 1000 });
     append("saved-leaf", { type: "message", message: assistant([{ type: "text", text: "Historical parent acknowledged report" }]) });
@@ -159,7 +144,7 @@ try {
     assert.equal(session.sessionId, id, "No replacement session");
     assert.equal(manager.getLeafId(), "saved-leaf", "Binding does not replay or append old child work");
     for (const name of supported) assert.ok(session.getActiveToolNames().includes(name), `Supported tool remains active: ${name}`);
-    for (const name of ["subagent", "agy_review", "pi_session_start"]) assert.ok(!session.getActiveToolNames().includes(name));
+    for (const name of retired) assert.ok(!session.getActiveToolNames().includes(name));
     assert.match(session.systemPrompt, /herdr/);
     assert.match(session.systemPrompt, /deliver/);
     const requests = [];
@@ -195,7 +180,12 @@ try {
     assert.equal(JSON.stringify(history).includes("Historical request summarized"), compacted, "Actual compaction projection is retained");
     assert.ok(!JSON.stringify(history).includes("LEGACY_STATE_ONLY"), "Custom state remains history, not model instructions");
     const declared = getCurrentTools(history).map(tool => tool.name);
-    for (const name of ["subagent", "agy_review", "pi_session_start"]) assert.ok(!declared.includes(name), "Historical tool name is not redeclared");
+    assert.ok(!JSON.stringify(history).includes("LEGACY_PROGRESS_ONLY"));
+    for (const name of ["handoff_start", "workflow", "orchestration"]) {
+      assert.deepEqual(history.find(m => m.role === "toolResult" && m.toolName === name),
+        entries.find(e => e.id === "old-" + name + "-result").message);
+    }
+    for (const name of retired) assert.ok(!declared.includes(name), "Historical tool name is not redeclared");
     for (const name of supported) assert.ok(declared.includes(name), `${name} reaches current model tool declarations`);
     assert.deepEqual(errors, [], "Retained extension hooks complete normally");
     assert.deepEqual(manager.getEntries().slice(0, entries.length), entries, "Original entries survive continuation unchanged");
@@ -203,6 +193,7 @@ try {
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "subagent").length, 1, "No historical tool replay");
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "agy_review").length, 1, "No historical AGY replay");
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "pi_session_start").length, 1, "No historical native handoff replay");
+    assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "handoff_start").length, 1, "No independent session replay");
     session.dispose(); session = undefined;
     await assert.rejects(access(join(agentDir, "agy-reviews")), { code: "ENOENT" }, "No new reviewer outputs");
     await assert.rejects(access(join(agentDir, "subagents")), { code: "ENOENT" }, "No new manager outputs");

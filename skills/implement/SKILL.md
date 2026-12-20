@@ -39,4 +39,4 @@ Read [Tests](../engineering/tests.md) and [Mocking](../engineering/mocking.md) b
 
 Return changes, commands/results, gaps and blockers. Summarize test files/scenarios added or removed and why internal stubs remain.
 
-Under Deliver, return one complete stage report through the harness. Core children follow [Herdr delegation](../herdr/references/delegation.md): write the assigned report, then send `Delegated report:` with outcome/path to the explicit parent. No automatic capture or duplicate summary. Report parent-only work as such.
+Split work only across independently testable changes with disjoint write ownership. Follow [Delegation](../engineering/delegation.md). Under Deliver, return one complete stage report through the agreed channel; identify work left to the parent.

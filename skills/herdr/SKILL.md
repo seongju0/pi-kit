@@ -17,7 +17,7 @@ description: Use Herdr Core's installed CLI guidance for terminal/process work a
 ## Choose the route
 
 - **Parent-owned Pi workers:** Read [Parent-owned chat children](references/delegation.md) fully before authorized delegation. Use Core/chat and the configured stage model. Other harnesses use their own routes.
-- **Independent Pi chat:** Only on explicit request, use available `handoff_start`, not a background child.
+- **Independent Pi chat:** Only on explicit request, use the environment’s documented new-chat controls. Never put private task text in launch arguments or substitute a background child.
 - **Other requested interactive sessions:** Follow [Session placement](references/placement.md) for a new tab.
 - **Local apps and tests:** Follow project runtime guidance for setup. Use Core for processes.
 

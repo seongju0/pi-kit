@@ -13,6 +13,13 @@ function currentProvider(ctx: ExtensionContext): Provider {
   throw new Error("Web search supports Anthropic and Codex. Specify provider explicitly for this conversation model.");
 }
 
+function credentialSource(provider: Provider, ctx: ExtensionContext) {
+  if (provider === "anthropic") return "anthropic";
+  // Keep an active legacy login. Otherwise prefer Pi's current subscription provider.
+  if (ctx.model?.provider === "openai-codex") return "openai-codex";
+  return ctx.modelRegistry.getProviderAuthStatus("openai").configured ? "openai" : "openai-codex";
+}
+
 const tool = defineTool({
   name: "web_search",
   label: "Web Search",
@@ -34,10 +41,7 @@ const tool = defineTool({
     const query = params.query.trim();
     if (!query) throw new Error("Search query must not be blank.");
     const provider = params.provider ?? currentProvider(ctx);
-    // Pi's current OpenAI subscription login lives under openai. Older logins may use openai-codex.
-    const credentialProvider = provider === "anthropic" ? "anthropic"
-      : ctx.model?.provider === "openai-codex" ? "openai-codex"
-      : ctx.modelRegistry.getProviderAuthStatus("openai").configured ? "openai" : "openai-codex";
+    const credentialProvider = credentialSource(provider, ctx);
     const modelId = params.model ?? DEFAULT_MODELS[provider];
     const model = ctx.modelRegistry.find(credentialProvider, modelId);
     if (!model) throw new Error(`Search model ${credentialProvider}/${modelId} is unknown. No model was substituted.`);

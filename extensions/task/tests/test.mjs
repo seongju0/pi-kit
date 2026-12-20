@@ -103,6 +103,12 @@ try {
   assert.deepEqual(blockers(state, state.tasks[1]), []);
   state = apply(state, { action: "update", id: "2", status: "in_progress" }).state;
   assert.equal(state.tasks[1].status, "in_progress");
+  const reopened = apply(state, { action: "update", id: "1", status: "pending" }).state;
+  const edited = apply(reopened, { action: "update", id: "2", subject: "Corrected title" });
+  assert.equal(edited.tasks[0].subject, "Corrected title");
+  assert.equal(edited.tasks[0].status, "in_progress");
+  assert.throws(() => apply(reopened, { action: "update", id: "2", status: "completed" }), /blocked/);
+  assert.throws(() => apply(reopened, { action: "update", id: "2", dependsOn: ["1"] }), /blocked/);
   assert.throws(() => parseState({ ...state, version: 2 }), /version/);
   assert.throws(() => parseState({ ...state, nextId: 1 }), /counter/);
   assert.throws(() => parseState({ ...state, tasks: [null] }), /list/);
@@ -217,8 +223,10 @@ try {
 
   // Native operations exercise the real loader, closure operate(), queue and persistent state.
   const oldHost = process.env.HERDR_CHAT_HOST;
+  const oldCapability = process.env.PI_TASK_UI_V1;
   const oldSubagent = process.env.PI_SUBAGENT;
-  process.env.HERDR_CHAT_HOST = "1";
+  delete process.env.HERDR_CHAT_HOST;
+  process.env.PI_TASK_UI_V1 = "1";
   delete process.env.PI_SUBAGENT;
   try {
     const owner = await instance("native-owner", true, "rpc");
@@ -231,6 +239,13 @@ try {
       owner.bus.emit("pi.task.native.request.v1", { v: 1, id, sessionId: "native-owner", generation, domain: "task", action, input, ...overrides });
     });
     assert.equal((await native("describe")).result.version, 1);
+    delete process.env.PI_TASK_UI_V1;
+    assert.equal((await native("describe")).error.code, "unavailable");
+    process.env.HERDR_CHAT_HOST = "1";
+    assert.equal((await native("describe")).result.version, 1, "legacy host");
+    process.env.PI_TASK_UI_V1 = "0";
+    assert.equal((await native("describe")).error.code, "unavailable", "explicit opt-out wins");
+    process.env.PI_TASK_UI_V1 = "1";
     for (const input of [null, [], "not an object"]) assert.equal((await native("describe", input)).error.code, "invalid_request");
     try {
       owner.ctx.mode = "print";
@@ -264,6 +279,10 @@ try {
     const before = await readFile(sessionPath(scratch, "native-owner"), "utf8");
     assert.equal((await native("update", { id: "1", dependsOn: Array.from({ length: 25000 }, (_, i) => String(i + 1)) })).error.code, "payload_too_large");
     assert.equal(await readFile(sessionPath(scratch, "native-owner"), "utf8"), before);
+    const file = sessionPath(scratch, "native-owner");
+    await writeFile(file, "{broken");
+    assert.equal((await native("list")).error.message, "Task storage cannot be read; repair it through its owner");
+    assert.equal(await readFile(file, "utf8"), "{broken");
     // Seed a large valid file through the actual storage owner; reads remain bounded and dependencies are not truncated into replacements.
     const tasks = Array.from({ length: 120 }, (_, i) => ({ id: String(i + 1), subject: `Long ${i}`, description: "界".repeat(20000), status: "pending", dependsOn: [], createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z" }));
     tasks[119].dependsOn = tasks.slice(0, 119).map(t => t.id);
@@ -289,6 +308,7 @@ try {
     await owner.emit({ type: "session_shutdown" });
   } finally {
     if (oldHost === undefined) delete process.env.HERDR_CHAT_HOST; else process.env.HERDR_CHAT_HOST = oldHost;
+    if (oldCapability === undefined) delete process.env.PI_TASK_UI_V1; else process.env.PI_TASK_UI_V1 = oldCapability;
     if (oldSubagent === undefined) delete process.env.PI_SUBAGENT; else process.env.PI_SUBAGENT = oldSubagent;
   }
 

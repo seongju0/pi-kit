@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Task } from "./state.ts";
+import { sortedTasks, statuses, type TaskView } from "./state.ts";
 
 export type TaskNativeRequest = { v: 1; id: string; sessionId: string; generation: string; domain: "task"; action: string; input: Record<string, unknown> };
 export class NativeError extends Error {
@@ -23,15 +23,19 @@ export function limit(input: Record<string, unknown>) {
   if (!Number.isInteger(n) || (n as number) < 1 || (n as number) > 50) throw new NativeError("invalid_request", "limit must be 1–50");
   return n as number;
 }
-export const summary = (task: Task & { blockedBy: string[] }) => ({ id: task.id, subject: task.subject, status: task.status, createdAt: task.createdAt, updatedAt: task.updatedAt, dependencyCount: task.dependsOn.length, blockedCount: task.blockedBy.length });
+function summary(task: TaskView) {
+  const { id, subject, status, createdAt, updatedAt, dependsOn, blockedBy } = task;
+  return { id, subject, status, createdAt, updatedAt, dependencyCount: dependsOn.length, blockedCount: blockedBy.length };
+}
 
 // References are owner issued, revision-bound and bounded independently of Task storage.
 export class TaskCursors {
   private cursors = new Map<string, { identity: string; position: number }>();
   position(cursor: unknown, identity: string) {
     if (cursor === undefined) return 0;
-    if (typeof cursor !== "string" || this.cursors.get(cursor)?.identity !== identity) throw new NativeError("cursor_reset", "Tasks changed; reload this page");
-    return this.cursors.get(cursor)!.position;
+    const entry = typeof cursor === "string" ? this.cursors.get(cursor) : undefined;
+    if (!entry || entry.identity !== identity) throw new NativeError("cursor_reset", "Tasks changed; reload this page");
+    return entry.position;
   }
   issue(identity: string, position: number) {
     const token = randomUUID();
@@ -51,5 +55,24 @@ export class TaskCursors {
     }
     if (end === start && end < all.length) throw new NativeError("payload_too_large", "Task row exceeds native page budget");
     return { ...envelope, items, nextCursor: end < all.length ? this.issue(identity, end) : null };
+  }
+
+  read(r: TaskNativeRequest, tasks: TaskView[], revision: number) {
+    const { input, action } = r;
+    const key = `${r.sessionId}:${r.generation}:${revision}`;
+    if (action === "list") {
+      const counts = Object.fromEntries(statuses.map(status => [status, tasks.filter(task => task.status === status).length]));
+      return this.page(sortedTasks(tasks).map(summary), input, `${key}:list:`, { revision, total: tasks.length, counts });
+    }
+    const task = tasks.find(task => task.id === input.id);
+    if (!task) throw new NativeError("not_found", "Task does not exist");
+    const blocked = new Set(task.blockedBy);
+    const rows = task.dependsOn.map(id => ({ id, blocked: blocked.has(id) }));
+    const dependencies = this.page(rows, action === "get" ? {} : input, `${key}:dependencies:${task.id}`, {
+      revision, total: rows.length, blockedCount: blocked.size,
+    });
+    if (action === "dependencies") return dependencies;
+    const { revision: _revision, ...dependencyPage } = dependencies;
+    return { revision, task: { ...summary(task), description: task.description }, dependencies: dependencyPage };
   }
 }

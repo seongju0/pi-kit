@@ -61,16 +61,14 @@ export default function (pi: ExtensionAPI): void {
       return;
     }
     child = acquired;
-    acquired.on("error", (error) => {
+    function unexpectedStop(message: string) {
+      // release() clears ownership before signalling, so late events are harmless.
       if (child !== acquired) return;
       child = undefined;
-      fail(ctx, error.message);
-    });
-    acquired.on("exit", (code, signal) => {
-      if (child !== acquired) return;
-      child = undefined;
-      fail(ctx, `helper exited (${signal ?? code})`);
-    });
+      fail(ctx, message);
+    }
+    acquired.on("error", error => unexpectedStop(error.message));
+    acquired.on("exit", (code, signal) => unexpectedStop(`helper exited (${signal ?? code})`));
     acquired.unref();
   }
 
@@ -130,17 +128,15 @@ export default function (pi: ExtensionAPI): void {
         return;
       }
       busy = !ctx.isIdle();
-      if (action === "off") {
-        enabled = false;
-        failure = undefined;
-      } else if (!configValid) {
+      if (!configValid && action !== "off") {
         report(ctx, correction, "warning");
         return;
-      } else if (action === "on") {
-        enabled = true;
+      }
+      if (action === "on" || action === "off") {
+        enabled = action === "on";
         failure = undefined;
-      } else {
-        scope = action as Scope;
+      } else if (action === "session" || action === "agent") {
+        scope = action;
       }
       reconcile(ctx);
       report(ctx, status(), action === "on" && process.platform !== "darwin" ? "warning" : "info");

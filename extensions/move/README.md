@@ -1,6 +1,6 @@
 # Move a session
 
-**Continue a saved conversation in another directory.** Pi waits for idle, forks the history and switches to the fork. The original stays where it was. The new session has its own ID and starts with an empty [task board](../task/README.md).
+**Continue a saved conversation in another directory.** Pi waits for idle, forks the history and switches to the fork. The original stays where it was. The fork uses the destination’s default session directory unless Pi has an explicit custom session directory, which it keeps. The new session has its own ID and starts with an empty [task board](../task/README.md).
 
 ```text
 /move                    Pick a directory interactively

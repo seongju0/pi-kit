@@ -2,6 +2,8 @@
 
 Use across stages. The active skill owns approvals, workflow and reporting. For telemetry, error reporting or health monitors, read [Observability](observability.md) before choosing signals or owners.
 
+Choose skills by the outcome, not a fixed sequence. Investigate unknown contracts while planning; use Research alone when the requested result is evidence. Plan when alternatives change behavior, ownership or trade-offs. Implement directly when behavior, approach and checks are settled. Review is read-only. Only an explicit delivery request invokes Deliver’s publication scope. Follow [delegation](delegation.md) when splitting work.
+
 ## Whole before parts
 
 Trace one supported operation from caller through decisions, writes and external effects to the final consumer. What must still be true there?

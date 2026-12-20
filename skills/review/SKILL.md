@@ -7,7 +7,7 @@ description: Review code changes for correctness, regressions, conventions, main
 
 Read-only. Review the requested source; default to staged and unstaged changes against `HEAD`. Don't fix or publish.
 
-Read [Shared code-change guidance](../engineering/code-changes.md) first. If `workflow` is available, read [workflow progress](../engineering/workflow-progress.md) on start or resume.
+Read [Shared code-change guidance](../engineering/code-changes.md) first.
 
 ## 1. Establish intent and scope
 
@@ -17,7 +17,7 @@ For React/Next, apply `vercel-react-best-practices`; add `vercel-composition-pat
 
 ## 2. Whole before parts
 
-This skill owns review orchestration and reviewer-model defaults. Owners and delegated coordinators read [Review orchestration](references/orchestration.md) for depth, model and handoffs. One reviewer covers small changes; substantial changes use four fresh sequential specialists. A delegated coordinator needs explicit bounded launch permission. Never nest coordinators.
+Follow [Review coordination](references/orchestration.md) for independent perspectives, stable source and handoffs. A delegated coordinator needs explicit bounded launch permission. Never nest coordinators.
 
 **Leaves never launch agents.** Cover the assigned perspective or full review. Check source independently, challenge earlier reports, flag material issues outside focus without duplicating the audit. State remaining coverage.
 

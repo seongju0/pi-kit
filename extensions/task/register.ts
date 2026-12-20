@@ -6,8 +6,8 @@ import {
 import { SelectList, Text, truncateToWidth, type SelectItem } from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import { NativeError, TaskCursors, bytes, fields, request, summary, type TaskNativeRequest } from "./native.ts";
-import { apply, blockers, emptyState, loadState, saveState, sessionPath, statuses, type Input, type State, type Task } from "./state.ts";
+import { NativeError, TaskCursors, bytes, fields, request, type TaskNativeRequest } from "./native.ts";
+import { TaskStorageError, apply, sortedTasks, taskViews, type TaskView, emptyState, loadState, saveState, sessionPath, statuses, type Input, type State, type Task } from "./state.ts";
 
 const idSchema = Type.String({ pattern: "^[1-9][0-9]*$" });
 const subjectSchema = Type.String({ minLength: 1, maxLength: 300 });
@@ -34,14 +34,19 @@ const outputSchema = Type.Object({
 const glyphs = { pending: "○", in_progress: "▶", completed: "✓", failed: "!", cancelled: "×" };
 const cleanLine = (text: string) => text.replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
 const cleanText = (text: string) => text.replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/g, "");
-const sortedTasks = <T extends Task>(state: { tasks: T[] }) => [...state.tasks].sort((a, b) => {
-  const rank = { in_progress: 0, pending: 1, failed: 2, completed: 3, cancelled: 4 };
-  return rank[a.status] - rank[b.status] || Number(a.id) - Number(b.id);
-});
-function taskLine(state: State, task: Task): string {
-  const blocked = blockers(state, task);
+const isActive = (task: Task) => task.status !== "completed" && task.status !== "cancelled";
+
+function taskLine(task: TaskView): string {
+  const blocked = task.blockedBy;
   const suffix = task.status === "pending" && blocked.length ? ` · blocked: ${blocked.map(id => `#${id}`).join(", ")}` : "";
   return `${glyphs[task.status]} #${task.id} ${cleanLine(task.subject)}${suffix}`;
+}
+
+const taskSummary = (task: TaskView) => `${taskLine(task)} [${task.status}]`;
+
+function nativeMessage(error: unknown) {
+  if (error instanceof TaskStorageError) return "Task storage cannot be read; repair it through its owner";
+  return error instanceof Error ? error.message.slice(0, 256) : "Task operation failed";
 }
 
 async function selectPanel(ctx: ExtensionContext, title: string, items: SelectItem[], description?: string): Promise<string | undefined> {
@@ -70,7 +75,7 @@ export function registerSessionTasks(pi: ExtensionAPI) {
   const memory = new Map<string, State>();
   let visibleKey: string | undefined;
   let uiContext: ExtensionContext | undefined;
-  let board = emptyState();
+  let board: TaskView[] = [];
   const revisions = new Map<string, number>();
   const cursors = new TaskCursors();
 
@@ -83,16 +88,16 @@ export function registerSessionTasks(pi: ExtensionAPI) {
 
   function refreshWidget() {
     if (!uiContext || uiContext.mode !== "tui") return;
-    if (!board.tasks.length) { uiContext.ui.setWidget("task", undefined); return; }
+    if (!board.length) { uiContext.ui.setWidget("task", undefined); return; }
     uiContext.ui.setWidget("task", (_tui, theme) => ({
       render(width) {
-        const completed = board.tasks.filter(task => task.status === "completed").length;
-        const cancelled = board.tasks.filter(task => task.status === "cancelled").length;
-        const active = sortedTasks(board).filter(task => task.status !== "completed" && task.status !== "cancelled");
-        const lines = [theme.fg("accent", `Tasks · ${completed}/${board.tasks.length} complete${cancelled ? ` · ${cancelled} cancelled` : ""}`)];
+        const completed = board.filter(task => task.status === "completed").length;
+        const cancelled = board.filter(task => task.status === "cancelled").length;
+        const active = sortedTasks(board.filter(isActive));
+        const lines = [theme.fg("accent", `Tasks · ${completed}/${board.length} complete${cancelled ? ` · ${cancelled} cancelled` : ""}`)];
         for (const task of active.slice(0, 5)) {
           const color = task.status === "in_progress" ? "accent" : task.status === "failed" ? "error" : "muted";
-          lines.push(theme.fg(color, taskLine(board, task)));
+          lines.push(theme.fg(color, taskLine(task)));
         }
         if (active.length > 5) lines.push(theme.fg("muted", `… ${active.length - 5} more · /task`));
         return lines.map(line => truncateToWidth(line, width));
@@ -101,7 +106,7 @@ export function registerSessionTasks(pi: ExtensionAPI) {
     }));
   }
 
-  async function operate<T = { tasks: (Task & { blockedBy: string[] })[]; storage: string | null }>(ctx: ExtensionContext, input: Input, signal?: AbortSignal, project?: (tasks: (Task & { blockedBy: string[] })[], revision: number) => T): Promise<T> {
+  async function operate(ctx: ExtensionContext, input: Input, signal?: AbortSignal, pageRequest?: TaskNativeRequest) {
     const target = scope(ctx); // Capture ownership before any await/session switch.
     // ponytail: one Pi writer per session; this queue is process-local. Add cross-process locking if sessions are shared.
     return withFileMutationQueue(target.key, async () => {
@@ -119,20 +124,22 @@ export function registerSessionTasks(pi: ExtensionAPI) {
       if (result.changed) {
         try { pi.events.emit("pi.task.native.changed.v1", { v: 1, sessionId: target.id, domain: "task", revision }); } catch {}
       }
+      const boardTasks = taskViews(result.state);
       if (visibleKey === target.key && uiContext?.sessionManager.getSessionId() === target.id) {
-        board = result.state;
+        board = boardTasks;
         try { refreshWidget(); } catch {}
       }
-      const tasks = result.tasks.map(task => ({ ...task, blockedBy: blockers(result.state, task) }));
-      if (project) return project(tasks, revision);
-      return { tasks: structuredClone(tasks), storage: target.file ?? null } as T;
+      // Issue cursors inside the queue, against the same revision as the rows.
+      const page = pageRequest && cursors.read(pageRequest, boardTasks, revision);
+      const tasks = input.action === "list" ? boardTasks : boardTasks.filter(task => task.id === result.tasks[0]!.id);
+      return { tasks, storage: target.file ?? null, revision, page };
     });
   }
 
   pi.on("session_start", async (_event, ctx) => {
     uiContext = ctx;
     visibleKey = scope(ctx).key;
-    board = emptyState();
+    board = [];
     refreshWidget();
     await operate(ctx, { action: "list" });
   });
@@ -141,6 +148,7 @@ export function registerSessionTasks(pi: ExtensionAPI) {
     await operate(ctx, { action: "list" }); // External storage intentionally does not rewind with /tree.
   });
   pi.on("session_shutdown", () => { uiContext = undefined; memory.clear(); cursors.clear(); });
+
 
   pi.events.on("pi.task.native.request.v1", async (value: unknown) => {
     let r: TaskNativeRequest;
@@ -154,7 +162,7 @@ export function registerSessionTasks(pi: ExtensionAPI) {
     }
     const ctx = uiContext; // Capture the owner before the first await, including queued writes.
     try {
-      if (!ctx || ctx.mode !== "rpc" || process.env.HERDR_CHAT_HOST !== "1" || process.env.PI_SUBAGENT === "1") throw new NativeError("unavailable", "Native Tasks require the host parent RPC session");
+      if (!ctx || ctx.mode !== "rpc" || (process.env.PI_TASK_UI_V1 ?? process.env.HERDR_CHAT_HOST) !== "1" || process.env.PI_SUBAGENT === "1") throw new NativeError("unavailable", "Tasks UI requires a capable parent RPC session");
       if (ctx.sessionManager.getSessionId() !== r.sessionId) throw new NativeError("stale_session", "Task session changed");
       const input = r.input;
       if (r.action === "describe") {
@@ -167,25 +175,14 @@ export function registerSessionTasks(pi: ExtensionAPI) {
         fields(input, r.action === "create" ? ["subject", "description", "dependsOn"] : ["id", "subject", "description", "status", "dependsOn"]);
         const operation = { ...input, action: r.action };
         if (!Value.Check(parameters, operation)) throw new NativeError("invalid_request", "Invalid Task fields; check title, description, status and dependencies");
-        result = await operate(ctx, operation as Input, undefined, (tasks, revision) => ({ taskId: tasks[0]!.id, updatedAt: tasks[0]!.updatedAt, revision }));
+        const { tasks: [task], revision } = await operate(ctx, operation as Input);
+        result = { taskId: task!.id, updatedAt: task!.updatedAt, revision };
       } else {
         if (!["list", "get", "dependencies"].includes(r.action)) throw new NativeError("invalid_request", "Unknown Task native action");
         fields(input, r.action === "list" ? ["cursor", "limit"] : r.action === "get" ? ["id"] : ["id", "cursor", "limit"]);
         if (r.action !== "list" && (typeof input.id !== "string" || !/^[1-9][0-9]*$/.test(input.id))) throw new NativeError("invalid_request", "Task id is required");
-        result = await operate(ctx, { action: "list" }, undefined, (tasks, revision) => {
-          const identity = `${r.sessionId}:${r.generation}:${revision}:${r.action}:${input.id ?? ""}`;
-          if (r.action === "list") {
-            const counts = Object.fromEntries(statuses.map(status => [status, tasks.filter(task => task.status === status).length]));
-            return cursors.page(sortedTasks({ tasks }).map(summary), input, identity, { revision, total: tasks.length, counts });
-          }
-          const task = tasks.find(task => task.id === input.id);
-          if (!task) throw new NativeError("not_found", "Task does not exist");
-          const blocked = new Set(task.blockedBy);
-          const dependencies = cursors.page(task.dependsOn.map(id => ({ id, blocked: blocked.has(id) })), r.action === "get" ? {} : input,
-            `${r.sessionId}:${r.generation}:${revision}:dependencies:${task.id}`, { revision, total: task.dependsOn.length, blockedCount: blocked.size });
-          const { revision: _revision, ...dependencyPage } = dependencies;
-          return r.action === "dependencies" ? dependencies : { revision, task: { ...summary(task), description: task.description }, dependencies: dependencyPage };
-        });
+        const { page } = await operate(ctx, { action: "list" }, undefined, r);
+        result = page;
       }
       if (bytes(result) > 256 * 1024) throw new NativeError("payload_too_large", "Task result exceeds native page budget");
       reply(r, result);
@@ -194,18 +191,19 @@ export function registerSessionTasks(pi: ExtensionAPI) {
 
   function reply(r: TaskNativeRequest, result?: unknown, error?: unknown) {
     const { input: _input, ...identity } = r;
-    const response = error ? { ...identity, kind: "reply", ok: false, error: { code: error instanceof NativeError ? error.code : "invalid_request", message: String(error instanceof Error ? error.message.startsWith("Cannot read ") ? "Task storage cannot be read; repair it through its owner" : error.message : "Task operation failed").slice(0, 256) } }
-      : { ...identity, kind: "reply", ok: true, result };
+    const response = error ? {
+      ...identity, kind: "reply", ok: false,
+      error: { code: error instanceof NativeError ? error.code : "invalid_request", message: nativeMessage(error) },
+    } : { ...identity, kind: "reply", ok: true, result };
     try { pi.events.emit("pi.task.native.reply.v1", response); } catch {}
   }
 
   pi.on("before_agent_start", async (_event, ctx) => {
     const result = await operate(ctx, { action: "list" });
-    const active = result.tasks.filter(task => task.status !== "completed" && task.status !== "cancelled");
+    const active = result.tasks.filter(isActive);
     const previous = ctx.sessionManager.buildContextEntries().findLast(entry => entry.type === "custom_message" && entry.customType === "task-context-v1");
     if (!active.length && !previous) return;
-    const current = { ...emptyState(), tasks: result.tasks };
-    const lines = sortedTasks(current).filter(task => task.status !== "completed" && task.status !== "cancelled").slice(0, 10).map(task => `${taskLine(current, task)} [${task.status}]`);
+    const lines = sortedTasks(active).slice(0, 10).map(taskSummary);
     if (active.length > 10) lines.push(`… ${active.length - 10} more; use task list.`);
     const content = `Session task snapshot (bookkeeping, not permission to execute; later task results supersede it; use task list for current state):\n${lines.join("\n") || "No active tasks remain."}`;
     if (previous?.type === "custom_message" && previous.content === content) return;
@@ -224,9 +222,10 @@ export function registerSessionTasks(pi: ExtensionAPI) {
     executionMode: "sequential",
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false, idempotentHint: false },
     async execute(_callId, params, signal, _onUpdate, ctx) {
-      const result = await operate(ctx, params as Input, signal);
+      const { tasks, storage } = await operate(ctx, params as Input, signal);
+      const result = { tasks: structuredClone(tasks), storage };
       const summary = params.action === "list"
-        ? result.tasks.map(task => `${taskLine({ ...emptyState(), tasks: result.tasks }, task)} [${task.status}]`).join("\n") || "No tasks"
+        ? tasks.map(taskSummary).join("\n") || "No tasks"
         : JSON.stringify(result.tasks[0], null, 2);
       const truncated = truncateHead(summary, { maxLines: 100, maxBytes: 12000 });
       return {
@@ -245,9 +244,8 @@ export function registerSessionTasks(pi: ExtensionAPI) {
       while (scope(ctx).key === owner) {
         try {
           const result = await operate(ctx, { action: "list" });
-          const state = { ...emptyState(), tasks: result.tasks };
           const selected = await selectPanel(ctx, "Tasks", [
-            ...sortedTasks(state).map(task => ({ value: task.id, label: taskLine(state, task), description: task.status })),
+            ...sortedTasks(result.tasks).map(task => ({ value: task.id, label: taskLine(task), description: task.status })),
             { value: "create", label: "+ Create task" },
           ]);
           if (selected === undefined || scope(ctx).key !== owner) return;
@@ -284,7 +282,7 @@ export function registerSessionTasks(pi: ExtensionAPI) {
         } catch (error) {
           ctx.ui.notify((error as Error).message, "error");
           // A broken file cannot be repaired through this UI. Do not loop or replace it with an empty board.
-          if ((error as Error).message.startsWith("Cannot read ")) return;
+          if (error instanceof TaskStorageError) return;
         }
       }
     },

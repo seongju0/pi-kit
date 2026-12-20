@@ -7,8 +7,8 @@ description: Settle an approach and produce a codebase-verified, implementation-
 
 Write a spec a smaller model can implement in a fresh session without guessing product behavior or architecture. Start from a request, settled conversation or research. Stop before implementation.
 
-- Read [Shared code-change guidance](../engineering/code-changes.md) first. If `workflow` is available, read [workflow progress](../engineering/workflow-progress.md) on start or resume.
-- This skill owns planning collaboration and planning-child model defaults. For substantial or delegated planning, read [Planning collaboration](references/collaboration.md). Use one read-only planning child across turns; a delegated planner is a leaf. Small local plans can stay in-process unless the caller requires delegation. No automatic independent session.
+- Read [Shared code-change guidance](../engineering/code-changes.md) first.
+- Investigate missing evidence as part of planning. For an independent check of competing approaches, ownership boundaries or irreversible effects, follow [Planning collaboration](references/collaboration.md). A delegated planner is a leaf.
 
 ## 1. Agree the direction
 
@@ -60,7 +60,7 @@ Read [Tests](../engineering/tests.md) and [Mocking](../engineering/mocking.md). 
 
 Scale detail to risk. End with agreed direction, order, commands and expected results, prohibited changes (including omitted safeguards and unplanned tests), report requirements and stop condition.
 
-Present in chat unless directed otherwise. Delegated planners return the full spec and context via the harness. Core children follow [Herdr delegation](../herdr/references/delegation.md): write one assigned report and send `Delegated report:` with outcome/path to the explicit parent.
+Present in chat unless directed otherwise. Delegated planners return the full spec, evidence and open decisions to the assigning agent through the agreed channel.
 
 The standalone owner or parent preserves substantive specs, including useful blocked drafts, without replacing approved direction:
 

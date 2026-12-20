@@ -31,4 +31,4 @@ A seam lets you substitute behavior; an adapter supplies it. Introduce a boundar
 
 For an unresolved consequential interface, sketch a materially different alternative. Show a small caller example. Compare ownership, caller burden, change locality, seams and verification; recommend the simplest fit and explain the trade-off.
 
-A brief comparison may suffice. Don't reopen accepted choices, invent requirements or mandate a separate document or agent panel. Delegate only where useful and permitted.
+A brief comparison may suffice. Don't reopen accepted choices, invent requirements or mandate a separate document or agent panel. Use [delegation](delegation.md) to challenge a named assumption or compare independent alternatives within the caller’s permissions.

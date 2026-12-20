@@ -54,22 +54,14 @@ try {
   assert.ok(!loaded.extensions.some(extension => [...extension.tools.keys()].some(name => name.startsWith("console_"))), "Portable discovery must not register workplace console tools");
   assert.ok(!loaded.extensions.some(extension => extension.tools.has("render_visual") || extension.commands.has("visuals")), "Native visual cards belong to herdr-chat, not the reusable Pi catalog");
   assert.ok(!extensions.some(path => basename(path) === "reply-visuals"), "Retired assistant styling/prompt extension is not copied or loaded");
-  assert.equal(loaded.extensions.filter(extension => extension.tools.has("workflow")).length, 1);
+  assert.equal(loaded.extensions.filter(extension => extension.tools.has("workflow")).length, 0);
   const taskExt = loaded.extensions.filter(extension => extension.tools.has("task"));
   assert.equal(taskExt.length, 1);
   assert.equal(basename(dirname(taskExt[0].path)), "task");
-  const orchestrationExt = loaded.extensions.filter(extension => extension.tools.has("orchestration"));
-  assert.equal(orchestrationExt.length, 1);
-  assert.equal(basename(dirname(orchestrationExt[0].path)), "orchestration");
-  assert.equal(loaded.extensions.filter(extension => extension.commands.has("orchestrate")).length, 1);
+  assert.ok(!loaded.extensions.some(extension => extension.tools.has("orchestration") || extension.commands.has("orchestrate")));
   assert.equal(loaded.extensions.filter(extension => extension.tools.has("subagent")).length, 0, "Retired manager is not discovered");
   assert.equal(loaded.extensions.filter(extension => extension.tools.has("agy_review")).length, 0, "Retired AGY runtime is not discovered");
-  const handoff = loaded.extensions.filter(extension => extension.tools.has("handoff_start"));
-  assert.equal(handoff.length, 1);
-  assert.equal(basename(dirname(handoff[0].path)), "handoff");
-  assert.deepEqual([...handoff[0].tools.keys()], ["handoff_start"]);
-  assert.equal(handoff[0].tools.get("handoff_start").definition.executionMode, "sequential");
-  assert.equal(loaded.extensions.filter(extension => extension.commands.has("handoff")).length, 1);
+  assert.ok(!loaded.extensions.some(extension => extension.tools.has("handoff_start") || extension.commands.has("handoff")));
   assert.ok(!loaded.extensions.some(extension => extension.tools.has("pi_session_start")), "No executable compatibility alias");
   await assert.rejects(access(join(env.PI_CODING_AGENT_DIR, "extensions/pi-session")), { code: "ENOENT" });
   assert.ok(!loaded.extensions.some(extension => basename(dirname(extension.path)) === "todo"));
@@ -110,13 +102,13 @@ try {
   assert.equal(skills.skills.length, skillDirs.length);
   assert.ok(!skills.skills.some(skill => skill.name === "to-linear"), "Personal work skill is local-only, not part of the portable catalog");
   await assert.rejects(access(join(env.PI_CODING_AGENT_DIR, "skills/to-linear")), { code: "ENOENT" });
-  for (const name of ["plan", "research", "herdr", "agy-review", "draft-pr", "peer-review", "implement", "mermaid", "draft-skills", "orchestrate"]) {
+  for (const name of ["plan", "research", "herdr", "agy-review", "draft-pr", "peer-review", "implement", "mermaid", "draft-skills"]) {
     const renamed = skills.skills.filter(skill => skill.name === name);
     assert.equal(renamed.length, 1, `Copied catalog exposes exactly one ${name} skill`);
     assert.equal(renamed[0].filePath, join(env.PI_CODING_AGENT_DIR, "skills", name, "SKILL.md"));
     assert.equal(renamed[0].disableModelInvocation, false);
   }
-  assert.ok(!skills.skills.some(skill => ["design", "codebase-design", "engineering", "open-pr", "linear-issues", "build", "writing-skills", "pi-session", "handoff"].includes(skill.name)), "Retired skills and the reference-only engineering bundle are not advertised as skills");
+  assert.ok(!skills.skills.some(skill => ["orchestrate", "design", "codebase-design", "engineering", "open-pr", "linear-issues", "build", "writing-skills", "pi-session", "handoff"].includes(skill.name)), "Retired skills and the reference-only engineering bundle are not advertised as skills");
   for (const relative of ["engineering/SKILL.md", "codebase-design/SKILL.md", "implement/references/code-changes.md", "implement/references/testing.md", "pi-session/SKILL.md", "handoff/SKILL.md"]) {
     await assert.rejects(access(join(env.PI_CODING_AGENT_DIR, "skills", relative)), { code: "ENOENT" }, `Copied resources must not retain ${relative}`);
   }
@@ -128,6 +120,7 @@ try {
   for (const relative of [
     ...coreSkillDirs.map(dir => `${basename(dir)}/SKILL.md`),
     "peer-review/README.md", "engineering/README.md",
+    "engineering/delegation.md",
     "engineering/code-changes.md", "engineering/codebase-design.md",
     "engineering/tests.md", "engineering/mocking.md", "engineering/observability.md",
     "agy-review/references/interactive-session.md",

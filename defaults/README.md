@@ -14,6 +14,10 @@ Pi loads the checkout directly. Start a new session to use it. For one trusted p
 
 Try an optional extension for one session with `pi -e /absolute/path/to/pi-kit/extensions/move/index.ts`.
 
+Kit no longer provides `/handoff` or `handoff_start`. Use the environment’s own controls for independent sessions. Check for explicit extension paths and local guidance that still refer to Handoff. Preserve existing private handoff files and session history.
+
+When upgrading, remove stale registrations and guidance for the retired workflow and orchestration tools and orchestrate skill. Preserve historical sessions and the orchestration database; no migration is needed. Review any personal links or local edits before changing them.
+
 ## Adapt Pi Kit to an existing setup
 
 Ask your agent:
@@ -24,7 +28,7 @@ Approve installation, local edits and reload separately. Inspect only relevant n
 
 ## Register each resource once
 
-Check `pi list`, `pi config`, explicit paths and symlinks, including broken ones. Compare resolved targets and contents. Reuse equivalent entries; stop on unclear ownership. Don’t copy the five [default extensions](../README.md#extensions) into another discovery directory.
+Check `pi list`, `pi config`, explicit paths and symlinks, including broken ones. Compare resolved targets and contents. Reuse equivalent entries; stop on unclear ownership. Don’t copy the two [default extensions](../README.md#extensions) into another discovery directory.
 
 Pi records the package in `settings.json` without copying files or installing dependencies. Later source edits affect future loads. Personal paths resolve from the agent directory (`PI_CODING_AGENT_DIR`, SDK `agentDir` or `~/.pi/agent`); project paths resolve from `.pi`. Check the resulting entry before merging settings.
 

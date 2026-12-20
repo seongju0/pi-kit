@@ -7,7 +7,7 @@ description: Investigate a substantive question using primary sources and preser
 
 Answer the question with evidence. Stop at findings, not a plan, implementation, publication or knowledge promotion. Planning doesn't require research first.
 
-If the harness offers `workflow`, read and use [workflow progress](../engineering/workflow-progress.md) at start or resume.
+Resolve questions needed for a plan within Plan unless separate findings were requested.
 
 ## Follow the evidence
 
@@ -15,7 +15,7 @@ If the harness offers `workflow`, read and use [workflow progress](../engineerin
 2. Separate verified facts, interpretation and unknowns. Explain implications, alternatives and open decisions. Don't present recommendations as approved. Cite primary sources with relevant dates, revisions and limits.
 3. Return useful findings and one sourced artifact reference, even for a short explicit research request. Routine lookups don't require this workflow.
 
-Delegate only useful bounded questions. Supply sources, permissions and a stop condition. Don't open another session automatically. Source access doesn't authorize private data or live effects.
+[Delegate](../engineering/delegation.md) separately answerable questions or an independent check of conflicting evidence. Don't open an independent session automatically. Source access doesn't authorize private data or live effects.
 
 ## One authoritative home
 

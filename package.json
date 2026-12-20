@@ -35,10 +35,7 @@
   "pi": {
     "extensions": [
       "./extensions/task/index.ts",
-      "./extensions/handoff/index.ts",
-      "./extensions/orchestration/index.ts",
-      "./extensions/web-search/index.ts",
-      "./extensions/workflow/index.ts"
+      "./extensions/web-search/index.ts"
     ],
     "skills": [
       "./skills"

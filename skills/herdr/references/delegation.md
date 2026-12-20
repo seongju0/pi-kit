@@ -6,7 +6,9 @@ Core owns terminals, parenting, status and transport. Herdr Chat hosts stock Pi/
 
 Read [Herdr](../SKILL.md) and `hc --skill`. Verify and save the parent's exact `HC_TERMINAL_ID` for replies. The child's marker identifies itself.
 
-In Pi, missing `HC_TERMINAL_ID`, Core, template or launcher blocks delegated stages, including plain Pi outside Herdr. Don't substitute another model, launcher or parent-only delivery. Deliver's unavailable-child fallback belongs to non-Pi harnesses only.
+For Herdr delegation, missing `HC_TERMINAL_ID`, Core, template or launcher blocks the assignment. Don't substitute another launcher, model or independent session. Required independent review cannot become parent-only delivery.
+
+For Pi children, pass the exact model selected by the user or environment. Unless overridden, use `openai-codex/gpt-6.3-astra` for planning, `openai-codex/gpt-6.1-sol` for implementation and remediation, and `anthropic/claude-opus-5-5` for review, including specialists. For delegated publication use the parent's observed physical model. Leave thinking unset unless specified. Report observed selection where available; requesting a model isn't verification. Explicit AGY review follows [AGY review](../../agy-review/SKILL.md).
 
 ### One assignment, one full report
 

@@ -13,6 +13,7 @@ export type Task = {
   createdAt: string;
   updatedAt: string;
 };
+export type TaskView = Task & { blockedBy: string[] };
 export type State = { version: 1; nextId: number; tasks: Task[] };
 export type Input = {
   action: "create" | "list" | "get" | "update";
@@ -83,8 +84,26 @@ export function parseState(value: unknown): State {
   return state;
 }
 
-export function blockers(state: State, task: Task): string[] {
-  return task.dependsOn.filter(id => state.tasks.find(candidate => candidate.id === id)?.status !== "completed");
+function completedIds(state: State) {
+  return new Set(state.tasks.filter(task => task.status === "completed").map(task => task.id));
+}
+
+function unmetDependencies(task: Task, completed: Set<string>) {
+  return task.dependsOn.filter(id => !completed.has(id));
+}
+
+export function blockers(state: State, task: Task) {
+  return unmetDependencies(task, completedIds(state));
+}
+
+export function taskViews(state: State): TaskView[] {
+  const completed = completedIds(state);
+  return state.tasks.map(task => ({ ...task, blockedBy: unmetDependencies(task, completed) }));
+}
+
+const rank = { in_progress: 0, pending: 1, failed: 2, completed: 3, cancelled: 4 };
+export function sortedTasks(tasks: TaskView[]) {
+  return [...tasks].sort((a, b) => rank[a.status] - rank[b.status] || Number(a.id) - Number(b.id));
 }
 
 export function apply(state: State, input: Input): { state: State; tasks: Task[]; changed: boolean } {
@@ -117,19 +136,23 @@ export function apply(state: State, input: Input): { state: State; tasks: Task[]
     task.updatedAt = now;
   }
   parseState(next);
-  const blockedBy = blockers(next, task);
-  if ((task.status === "in_progress" || task.status === "completed") && blockedBy.length) {
-    throw new Error(`Task #${task.id} is blocked by ${blockedBy.map(id => `#${id}`).join(", ")}`);
+  // Reopening a prerequisite must not prevent a title or description correction.
+  const checkDependencies = input.status !== undefined || input.dependsOn !== undefined;
+  if (checkDependencies && (task.status === "in_progress" || task.status === "completed")) {
+    const blockedBy = blockers(next, task);
+    if (blockedBy.length) throw new Error(`Task #${task.id} is blocked by ${blockedBy.map(id => `#${id}`).join(", ")}`);
   }
   return { state: next, tasks: [task], changed: true };
 }
+
+export class TaskStorageError extends Error {}
 
 export async function loadState(file: string): Promise<State> {
   try {
     return parseState(JSON.parse(await readFile(file, "utf8")));
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return emptyState();
-    throw new Error(`Cannot read ${file}: ${(error as Error).message}`);
+    throw new TaskStorageError(`Cannot read ${file}: ${(error as Error).message}`);
   }
 }
 

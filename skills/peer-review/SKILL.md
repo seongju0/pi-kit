@@ -28,7 +28,7 @@ Before creating a worktree or running checks, read `qa-toolkit` and project guid
 
 Read [Review](../review/SKILL.md), [Codebase Design](../engineering/codebase-design.md), [Code changes](../engineering/code-changes.md) and applicable references. Follow Review's rubric, severity and project/framework requirements. For every test review read [Tests](../engineering/tests.md) and [Mocking](../engineering/mocking.md), even without test changes.
 
-Coordinate through [Review orchestration](../review/references/orchestration.md), including model defaults. Small PRs use one reviewer; substantial ones use fresh sequential specialists. Give each read-only worker the pinned comparison, intent, exclusions and access/execution limits. Verify and deduplicate evidence; retain final judgment. Assigned leaves cover only their scope and launch no agents.
+Coordinate through [Review orchestration](../review/references/orchestration.md). Use the same criteria for independent review. Give each read-only worker the pinned comparison, intent, exclusions and access/execution limits. Verify and deduplicate evidence; retain final judgment. Assigned leaves cover only their scope and launch no agents.
 
 ## Report
 

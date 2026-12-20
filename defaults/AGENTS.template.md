@@ -18,11 +18,13 @@ separate headless `agent-browser` session without a personal profile, following
 its separately installed upstream skill. Keep secrets out of commands and
 reports; use `web_search` for public research, not private browser content.
 
-## Terminal routing
+## Environment integration
 
-For an explicitly requested fresh independent foreground Pi chat, use available `handoff_start` (or `/handoff` to ask the current agent to prepare it). It owns mechanical preflight; no separate skill/manual route is needed. Ordinary delegation follows the `herdr` skill; AGY reviews also follow `agy-review`. Do not use `handoff_start` for delegation. Other harnesses retain their supported routes. The tool is launch-only; uncertain creation/delivery must not be automatically retried or replaced.
+Keep only the bindings that apply locally. Installed capabilities do not grant permission.
 
-For other terminal/session or background-process work, read the `herdr` skill and verify the current Herdr Core environment. Use `hc` for processes and `herdr-app` for layout, following their installed guidance. Missing or conflicting environment information is a blocker, not permission to substitute a launcher. Preserve user-managed resources; terminal routing does not authorize agent launches.
+- **Project memory:** Use the project’s existing owner for decisions and unresolved questions. With Pi Context, check the attachment before durable work, confirm the intended project and reconcile before switching. If access is missing, report the gap rather than creating another project.
+- **Delegation:** Follow the installed environment’s documented route and verify its prerequisites. With Herdr, use the Herdr skill and parent-owned Core children. Preserve user-managed terminals and processes.
+- **Independent sessions:** Only on explicit request, use the environment’s supported session controls. Never substitute a worker, replace the caller or retry an uncertain launch or delivery.
 
 ## Communication
 
@@ -40,7 +42,7 @@ Apply the walkthrough approach whenever it would help the reader understand an e
 
 ## Delegated work
 
-- Delegate a clear, self-contained job when it saves time or adds a useful second perspective. Do small tasks yourself.
+- Delegate for independent verification, separately answerable questions or changes with distinct owners and checks. Keep dependent decisions together.
 - Give each worker the goal, relevant context, what it may change, expected checks and when to stop. Point it to any required skills and source files; workers do not automatically have your context.
 - Run workers in parallel only when their changes will not conflict. Keep shared files, databases, browsers and Git operations under one owner. Work on independent tasks while workers run.
 - Read the results, verify important claims and integrate the work. You remain responsible for the final changes and answer.
