@@ -34,4 +34,4 @@ Use the returned attempt, chat and [actual host address](../../skills/herdr/SKIL
 
 Install Herdr Core (`hc`), `herdr-app` and Pi Chat’s native mod and host. The caller needs a local `HC_TERMINAL_ID`. Check `mods/chat/config.json` and optional `data/herdr-chat/settings.json` under `HERDR_APP_HOME` (default `~/.config/herdr-app`). Node, Core and host paths must be absolute and available, and Pi must use its stock binary. Trust and login prompts require a person. There’s no alternate launcher.
 
-[Package installation](../../README.md#install) already includes handoff. If upgrading from `pi-session`, retire only its verified extension and skill entries. Don’t register both or rewrite historical sessions.
+[Package installation](../../defaults/README.md#install) already includes handoff. If upgrading from `pi-session`, retire only its verified extension and skill entries. Don’t register both or rewrite historical sessions.

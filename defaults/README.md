@@ -1,4 +1,20 @@
-# Adapt Pi Kit to an existing setup
+# Pi Kit setup
+
+## Install
+
+Use Node 26+ and a Pi 1.8-compatible runtime. Clone into a permanent location and review the source before installing:
+
+```sh
+git clone https://github.com/seongju0/pi-kit.git
+pi install "$PWD/pi-kit"
+pi list
+```
+
+Pi loads the checkout directly. Start a new session to use it. For one trusted project, run `pi install --local /absolute/path/to/pi-kit` from that project instead.
+
+Try an optional extension for one session with `pi -e /absolute/path/to/pi-kit/extensions/move/index.ts`.
+
+## Adapt Pi Kit to an existing setup
 
 Ask your agent:
 
@@ -8,9 +24,9 @@ Approve installation, local edits and reload separately. Inspect only relevant n
 
 ## Register each resource once
 
-Check `pi list`, `pi config`, explicit paths and symlinks, including broken ones. Compare resolved targets and contents. Reuse equivalent entries; stop on unclear ownership. Don’t copy the five [default extensions](../README.md#what-you-get) into another discovery directory.
+Check `pi list`, `pi config`, explicit paths and symlinks, including broken ones. Compare resolved targets and contents. Reuse equivalent entries; stop on unclear ownership. Don’t copy the five [default extensions](../README.md#extensions) into another discovery directory.
 
-[Install](../README.md#install) from a stable checkout. Pi records the package in `settings.json` without copying files or installing dependencies. Later source edits affect future loads. Personal paths resolve from the agent directory (`PI_CODING_AGENT_DIR`, SDK `agentDir` or `~/.pi/agent`); project paths resolve from `.pi`. Check the resulting entry before merging settings.
+Pi records the package in `settings.json` without copying files or installing dependencies. Later source edits affect future loads. Personal paths resolve from the agent directory (`PI_CODING_AGENT_DIR`, SDK `agentDir` or `~/.pi/agent`); project paths resolve from `.pi`. Check the resulting entry before merging settings.
 
 Keep skill directories and sibling references together. Preserve AGY’s shared skill links; Pi extensions aren’t AGY plugins. Browser integrations are separate. Keep profile choices local and automated tests isolated. If a required browser or skill is missing, report it rather than switching tools.
 
