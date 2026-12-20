@@ -1,44 +1,39 @@
-# Session tasks
+# Track tasks in one session
 
-Standalone session-local task board for Pi (`task` tool and `/task` TUI panel), decoupled from Context. Tool results use Pi's standard result display. No external tools, attached project, or Context database are required; preserve existing task records when updating source.
+Open `/task` in Pi’s terminal or ask the agent to use `task`. Tasks don’t start workers or require a Context project.
 
-The `task` tool supports:
-
-```ts
-{ action: "create", subject: "Fix authentication", description: "Acceptance criteria…" }
-{ action: "list" }
-{ action: "get", id: "1" }
-{ action: "update", id: "1", status: "in_progress" }
-{ action: "update", id: "2", dependsOn: ["1"] }
+```js
+const { tasks } = await tools.task({
+  action: "create",
+  subject: "Fix authentication",
+  description: "Reject expired tokens and keep valid sessions working."
+})
+await tools.task({ action: "update", id: tasks[0].id, status: "in_progress" })
 ```
 
-Codemode returns `{ tasks, storage }`. Create, get and update return the affected task in `tasks[0]`; list returns all tasks. There is no root `result.id`. Native text displays the single affected task for create/get/update, not the codemode envelope. Get and update require an explicit `id`.
+In codemode, `list` returns all tasks. `create`, `get` and `update` return `{ tasks, storage }` with the affected task in `tasks[0]`. Use the task’s ID for `get` and `update`.
 
-Statuses: `pending`, `in_progress`, `completed`, `failed`, `cancelled`. Only completed dependencies unblock a task. Setting `dependsOn` replaces the complete dependency list; `[]` clears it. Missing references, self-dependencies, and cycles are rejected. Tasks cannot start or complete while blocked.
+## Dependencies
 
-## Storage
+Tasks start `pending`. Only `completed` dependencies unblock work, not `failed` or `cancelled` ones. A blocked task can’t start or complete.
 
-`<agent-dir>/tasks/sessions/<session-id>.json`, normally `~/.pi/agent/tasks/sessions/<session-id>.json`.
+`dependsOn` replaces the **entire list**. Use `[]` to clear it. Missing IDs, self-dependencies and cycles are rejected.
 
-- Resume/reload restores the session's tasks; `/new` and `/fork` start empty.
-- `/tree` does not rewind task state.
-- `--no-session` uses memory only. Read-only operations do not create a task file.
-- Writes use private temporary files and atomic replacement. Invalid files are reported, never silently reset.
+## What survives?
 
-## Cooperating native host
+| Action | Task board |
+| --- | --- |
+| Resume or reload | Restored for the same session |
+| `/tree` | Unchanged, even when revisiting an earlier turn |
+| `/new` or `/fork` | Empty |
+| `--no-session` | Memory only |
 
-The optional version-1 native interface lets a cooperating host read/edit Tasks without a model turn. It requires `HERDR_CHAT_HOST=1`, a parent RPC context and a matching companion; missing counterparts remain unavailable. It does not install or configure a host.
+Pi stores tasks in `<agent-dir>/tasks/sessions/<session-id>.json`. Reads don’t create a file. Writes replace it atomically. Invalid files report an error rather than silently resetting.
 
-`pi.task.native.request.v1` accepts closed `{v:1,id,sessionId,generation,domain:"task",action,input}` envelopes. IDs/generation are UUIDs; the captured session must match the active parent. The owner explicitly emits correlated `pi.task.native.reply.v1` records, not an event-emitter return value. Actions are `describe`, `list`, `get`, `dependencies`, `create`, `update`; no delete/execute. Inputs fit 128 KiB UTF-8 JSON before effects. Mutations use the existing schema, rules and file queue, capture ownership before awaiting, and return only `{taskId,updatedAt,revision}`.
+## Native host integration
 
-Lists omit descriptions/dependency arrays. List/dependency pages contain at most 50 rows and 256 KiB JSON; `get` includes the full bounded description and first dependency page. Owner-issued cursors bind session, host generation, revision and position; changed revisions return `cursor_reset`. Dependency replacement still means the **complete** set: a host must finish same-revision pagination before ordinary dependency editing, or explicitly clear with `[]`. Native editors submit only changed fields and confirm cancellation before dispatch; the owner opens no nested dialog. A transport timeout after dispatch is not permission to replay a mutation—read back first.
+A parent RPC session with `HERDR_CHAT_HOST=1` and a matching companion can read and edit tasks without a model turn. The host sends `pi.task.native.request.v1` with the active session, request ID and generation. Match `pi.task.native.reply.v1` explicitly. Successful writes emit `pi.task.native.changed.v1` with an increasing revision.
 
-Successful writes from native, tool and TUI callers emit `pi.task.native.changed.v1` with session ID and increasing revision. Notification failure cannot change committed success. Reads do not advance revision. Storage and ordinary tool/TUI result shapes remain unchanged.
-
-## Check
-
-```sh
-npm test
-# or directly:
-node extensions/task/tests/test.mjs
-```
+- `describe`, `list`, `get` and `dependencies` read state. Lists omit descriptions and dependencies. `get` includes the description and first dependency page.
+- Pages hold up to 50 rows and 256 KiB. Finish all pages at one revision before replacing dependencies. Restart on `cursor_reset`.
+- `create` and `update` use the same rules as the tool. Inputs are limited to 128 KiB. Submit only changed fields and confirm cancellation before dispatch. On timeout, read back before retrying. There’s no delete or execute action.

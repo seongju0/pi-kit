@@ -1,16 +1,12 @@
-# View in an editor
+# Open a file in your editor
 
-**`/view [path]` opens your current directory or a file in your editor without leaving Pi.** Defaults to Zed and expects the editor to be installed.
+`/view` opens the working directory in Zed. Pass a relative or absolute path to open a file instead:
 
 ```text
-/view                    open the current working directory
-/view src/main.ts        open a relative path
-/view /absolute/path     open an absolute path
+/view src/main.ts
 ```
 
-## Choose an editor
-
-Optionally configure your personal Pi settings (`~/.pi/agent/settings.json`):
+To use another installed editor, add this to your personal `~/.pi/agent/settings.json`:
 
 ```json
 {
@@ -21,6 +17,4 @@ Optionally configure your personal Pi settings (`~/.pi/agent/settings.json`):
 }
 ```
 
-`editor` is an executable name on `PATH` or an executable path. `args` are passed before the target path. Changes apply on the next `/view` invocation.
-
-Install your editor separately and make its executable available on `PATH` (or configure its full path). agent-stuff does not install or offer editors. Only personal Pi settings configure this command; project settings cannot choose an executable.
+Use an executable on `PATH` or its full path. Arguments precede the target path. Changes apply on the next `/view`. Project settings can’t choose the executable.
