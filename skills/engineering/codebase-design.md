@@ -14,6 +14,7 @@ A deep module hides useful complexity behind a simple contract. Judge a function
 
 - **Across modules:** Trace a rule change. Can its owner change and verify it locally, without coordinating several callers or creating a catch-all service?
 - **Inside the operation:** Can you follow the main sequence? Use precise names, cohesive helpers and direct conditions. Remove needless branches, reshaping and indirection. Extract or inline, whichever reads better.
+- **Validation:** Does this check enforce a necessary invariant, or repeat a guarantee the caller already provides?
 
 Good boundaries don't excuse confusing methods. Tidy methods don't prove sound ownership.
 

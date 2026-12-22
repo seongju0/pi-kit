@@ -18,6 +18,8 @@ Make the smallest complete change at the existing owner. Avoid unrelated cleanup
 
 Before adding a guard, lock, retry, storage or abstraction, show the practical failure: **what triggers it, how plausible it is, what breaks and why current protection falls short**. State uncertainty. A citation, artificial test state or conceivable race alone isn't a requirement.
 
+**Trust established contracts.** Validate at trust boundaries and where business invariants must hold. Don't recheck types, shapes or values the caller, framework or earlier validation already guarantees. Let unexpected programming errors surface rather than silently accommodating unsupported states. Internal data isn't automatically trusted: persisted records and queued messages may come from older or independently evolving producers.
+
 A rare supported path still counts. Always protect authorization, trust-boundary input validation, privacy/PHI, money and data integrity on real paths. UI checks aren't enforcement.
 
 **Readability is a separate case.** Show the current reasoning or maintenance burden and a clearer alternative. Better names, simpler control flow, extraction or inlining need no invented production incident.
