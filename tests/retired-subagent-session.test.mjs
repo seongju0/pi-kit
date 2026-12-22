@@ -42,9 +42,9 @@ try {
     assert.doesNotMatch(guidance, /HC_TERMINAL_ID|herdr|workflow-progress|hc send|anthropic\/claude|openai-codex\//i, path);
   }
   assert.match(delegation, /missing .* blocks the assignment/i);
-  assert.match(delegation, /anthropic\/claude-opus-5-6/);
-  assert.match(delegation, /openai-codex\/gpt-6\.3-astra/);
-  assert.match(delegation, /openai-codex\/gpt-6\.1-sol/);
+  assert.match(delegation, /Independent review.*anthropic\/claude-opus-5-6/);
+  assert.match(delegation, /Planning.*openai-codex\/gpt-6\.3-astra/);
+  assert.match(delegation, /Implementation and fixes.*openai-codex\/gpt-6\.2-sol/);
   const agyReview = await readFile(join(agentDir, "skills/agy-review/SKILL.md"), "utf8");
   assert.match(agyReview, /references\/delegation\.md/);
   assert.match(agyReview, /references\/child-setup\.md/, "Main recipe delegates launch mechanics to child setup");

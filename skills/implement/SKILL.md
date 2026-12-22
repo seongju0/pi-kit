@@ -5,11 +5,13 @@ description: Implement and verify an approved specification or sufficiently expl
 
 # Implement
 
-Build and verify the agreed change. A clear request or settled conversation is enough; a ready spec alone isn't permission. Don't automatically start planning, another session, delivery or publication.
+Build and verify the agreed change. A clear request or settled conversation is enough; a ready spec alone isn't permission. Don't automatically start planning, an independent session, delivery or publication.
 
 Read [Shared code-change guidance](../engineering/code-changes.md) first.
 
 ## 1. Check the real flow
+
+**Confirm who writes the code.** For standalone builds, delivery and subsequent fixes, follow the environment’s implementation model selection and [delegation rules](../engineering/delegation.md). If a model is specified, verify it before editing. If the parent is on another model, it assigns the work to the selected model when authorized. Give the worker the verified [implementation steps](../plan/SKILL.md#4-write-the-implementation-steps), exclusions, checks and stop conditions, not a conversation summary. The worker reports a mismatch rather than delegating again. If the required route or model is unavailable, report the blocker rather than silently switching.
 
 Read project instructions, context, affected code and tests. Confirm worktree, caller behavior, constraints, permissions, checks and stop condition before editing.
 
@@ -39,4 +41,4 @@ Read [Tests](../engineering/tests.md) and [Mocking](../engineering/mocking.md) b
 
 Return changes, commands/results, gaps and blockers. Summarize test files/scenarios added or removed and why internal stubs remain.
 
-Split work only across independently testable changes with disjoint write ownership. Follow [Delegation](../engineering/delegation.md). Under Deliver, return one complete stage report through the agreed channel; identify work left to the parent.
+Only the parent splits work, and only across independently testable changes with disjoint write ownership. When assigned under Deliver, return one complete stage report through the agreed channel; identify work left to the parent.

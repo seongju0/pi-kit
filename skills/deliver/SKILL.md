@@ -31,7 +31,9 @@ Read the request, spec, project guidance, code and tests. Confirm outcome, flow,
 
 ## 2. Implement and verify
 
-Follow [Implement](../implement/SKILL.md). Assign independent slices only when they have separate write owners and checks. Before review, the parent:
+Use the environment’s implementation model for the actual edits under [Implement](../implement/SKILL.md). Before work starts, give the implementer a self-contained plan: exact files and symbols, ordered changes, caller behavior, exclusions, checks with expected results and when to stop. Reuse the verified spec; fill gaps rather than making the builder infer decisions from conversation history. Split work only across separate write owners with independent checks.
+
+Before review, the parent:
 
 - Inspects the integrated diff, test delta and spec conflicts against applicable shared guidance. Resolve out-of-scope hardening.
 - Runs or independently confirms relevant checks, including affected retained acceptance specs before publication, even for shared copy or components. Distinguish actual results, mocked coverage and separately authorized live checks.
@@ -50,7 +52,7 @@ Review owns depth, source stability, early stop, synthesis and leaf cleanup. The
 - Assess confirmed defects **and** actionable clarity improvements even when review finds no bugs. Accept fixes to agreed behavior at its owner and justified behavior-preserving improvements. Record decisions and evidence for declines. No fixes is valid.
 - Resolve consequential questions from code or qualify the verdict. Preserve distinct regression coverage and required safeguards. A confirmed defect remains one even if the remedy needs a decision.
 - Escalate new behavior, guarantees, policies or scope conflicts. Raise material trade-offs when recommending them, not as hypothetical extras.
-- For accepted fixes, follow [Implement](../implement/SKILL.md) with the exact corrections and evidence. Keep the independent reviewer out of implementation.
+- Send accepted fixes to the same implementation model with the exact corrections, evidence and checks. Follow [Implement](../implement/SKILL.md). Keep the independent reviewer out of implementation.
 
 Rerun affected checks. Default to one review round. For material behavior, security or architectural changes, request [focused re-review](../review/references/orchestration.md#integrated-judgment-and-re-review) on the selected route/model. Complete missing or invalidated coverage. Inspect final diff and generated outputs; disclose meaningful post-review changes.
 

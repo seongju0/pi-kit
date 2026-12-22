@@ -42,6 +42,7 @@ Include objective, current and intended behavior, decisions, exclusions, reposit
 - Name exact files and symbols to change, reuse or preserve. Mark proposed additions.
 - Specify caller connections, inputs, outputs, types, state transitions, validation, invariants and failure branches. Tie guards, recovery and storage to unmet needs.
 - Give dependencies, completion criteria and the test scenario proving the result.
+- Where a rule is easy to misread, show a concrete input and expected output or state change. Include what must **not** happen on the relevant failure path. Point to an existing implementation to follow when the pattern matters.
 
 Address concurrency, cancellation, retries, compatibility and migrations where relevant. Name the specific caller or failure instead of “update callers” or “handle errors.” Settle semantics and structure; leave routine syntax and helper choices to implementation.
 
@@ -58,7 +59,9 @@ Read [Tests](../engineering/tests.md) and [Mocking](../engineering/mocking.md). 
 
 **Ready for implementation** means critical choices and locations are verified, not approved for execution. Otherwise mark **blocked** and name the missing decision or evidence. A flow question blocks only if its answer changes the core design. Otherwise state the default and omit extra handling.
 
-Scale detail to risk. End with agreed direction, order, commands and expected results, prohibited changes (including omitted safeguards and unplanned tests), report requirements and stop condition.
+**Check the handoff from a fresh session.** Walk each step using only the plan and its linked sources. Could the implementer choose between two materially different behaviors and still appear to follow it? Resolve that choice or mark the affected step blocked. Include the reasons for non-obvious constraints so the implementer knows what not to simplify away.
+
+End with agreed direction, order, commands and expected results, prohibited changes (including omitted safeguards and unplanned tests), report requirements and stop condition.
 
 Present in chat unless directed otherwise. Delegated planners return the full spec, evidence and open decisions to the assigning agent through the agreed channel.
 
