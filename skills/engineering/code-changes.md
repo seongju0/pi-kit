@@ -24,6 +24,8 @@ A rare supported path still counts. Always protect authorization, trust-boundary
 
 **Readability is a separate case.** Show the current reasoning or maintenance burden and a clearer alternative. Better names, simpler control flow, extraction or inlining need no invented production incident.
 
+**Name things plainly.** Use familiar words from the domain and codebase. Name variables and classes for what they represent, and methods and functions for what they do. Read the name where it’s used. Prefer a few extra words over a short or clever name that makes the reader guess. Drop words the surrounding code already makes clear.
+
 ## Principles are questions, not verdicts
 
 - **KISS:** What's the simplest complete solution a maintainer can follow?
