@@ -11,7 +11,9 @@ For PR explanations, also read [PR walkthroughs](references/pr-walkthrough.md). 
 
 ## Approach
 
-1. **Lead with the point.** Answer the question or name the result, blocker or decision. Start with a concrete situation: who does what, why and with what consequence? Introduce technical names through their purpose. Keep exact domain and API terms where useful.
+**Answer first.** Give the simplest complete answer. Add detail only where it changes understanding or a decision. The steps below are choices, not a checklist.
+
+1. **Make it concrete.** Who does what, why and with what consequence? Introduce technical names through their purpose. Keep exact domain and API terms where useful.
 2. **Whole before parts.** For unfamiliar or complex topics, map the purpose, boundaries and main relationships in a few words or a visual. A focused follow-up rarely needs another overview.
 3. **Purpose sets the lens.** Explain behavior, responsibilities, data or physical structure according to the reader's decision. No single view explains everything. Connect levels explicitly when switching.
 4. **Zoom in, then reconnect.** Follow one representative action before variations: caller → decision → state change → effects and failures. Show how each relevant part contributes. For a race or risk, show the triggering sequence and consequence before recommending protection.
@@ -20,7 +22,7 @@ Give each block one question. Ground answers in sources and conversation, not co
 
 ## Illustrations
 
-Choose the smallest view that helps, without waiting to be asked. Use prose alone when clearer. Let the visual show mechanics and prose explain purpose and limits. Pair it with an example only if each answers a different question.
+**Show, don’t repeat.** Replace a long explanation with the smallest useful visual, without waiting to be asked. Use prose alone when clearer. Let the visual show mechanics and prose explain purpose and limits. Pair it with an example only if each answers a different question.
 
 | Reader asks | Show |
 | --- | --- |
@@ -49,4 +51,6 @@ Default to chat. Don't create files or views just for presentation. Respect spec
 
 Rendering doesn't verify or perform the depicted action. Keep a useful prose takeaway when copying may omit cards. PRs, issues, documents and other clients need self-contained prose, tables or diagrams, not tool JSON, interactive dependencies or terminal markers.
 
-**Cut repetition, not meaning.** Aim for easy reading, not the fewest words. Preserve attribution, evidence, limits, non-goals, negation and permissions. “Jobs may fail; the cause is unknown” doesn't invent a timeout. “Publish after review” loses the approval requirement in “Do not publish without approval.”
+**Know when to stop.** Before sending, check the reasoning and cut anything that adds no new information. Skip recaps and next steps unless the reader needs them.
+
+**Cut repetition, not meaning.** Preserve attribution, evidence, limits, non-goals, negation and permissions. “Jobs may fail; the cause is unknown” doesn't invent a timeout. “Publish after review” loses the approval requirement in “Do not publish without approval.”
