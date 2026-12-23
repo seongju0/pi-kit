@@ -36,15 +36,12 @@ Lead with confirmed findings by severity. Give each a consequence-focused title,
 
 Read [Walkthrough](../walkthrough/SKILL.md). Use a short example or flow where it helps; a sentence can suffice. If also asked to explain the PR, read its [PR guidance](../walkthrough/references/pr-walkthrough.md) and explain without repeating findings.
 
-**Write like a teammate:** casual, plain and succinct. For each actionable finding or useful suggestion, draft a self-contained GitHub comment at its target `file:line`. Use `[severity-class]` for fixes and nits. Use Review's actual severity in lowercase for impact; class describes the request. Available prefixes:
+**Label the request, not the severity.** Draft each GitHub comment at its target `file:line`. Use only these prefixes:
 
-- `[minor-fix]`: confirmed defect. Be direct.
-- `[minor-nit]`: optional improvement with a demonstrated benefit. Keep it optional.
-- `[flag]`: unresolved flow question worth clarifying.
-- `[note]`: useful context without a change request.
+- `[fix]` Confirmed defect. State the problem, explain the consequence and suggest the smallest concrete fix.
+- `[nit]` Optional improvement. Explain the benefit without making it a requirement.
+- `[flag]` Concern or genuine uncertainty. Say what’s unclear and why it matters. Don’t present it as a defect or an automatic blocker.
 
-Flags and notes carry no severity, assert no defect and don't automatically block approval. Use them only when useful. Never turn uncertainty into a fix or nit.
-
-Skip “Please,” formal preambles and jargon. Say what happens, why it matters and the smallest useful change. Break dense fixes into short sentences or bullets. Use an example or snippet when clearer; don't invent locations, consequences or APIs, or imply untested code was verified.
+**Write like a teammate.** Keep comments short, plain and conversational. Skip preambles. Suggest changes directly. Ask a question only when you need clarification or a decision. Use a snippet if clearer. Don’t invent locations, consequences or APIs, or imply you verified untested code.
 
 Keep each comment understandable on its own without repeating the full chat explanation. Include Review's test recommendations and limits. Separate source inspection, reported CI and checks you ran. No findings is valid. Default to chat; drafts aren't permission to post.
