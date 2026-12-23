@@ -22,6 +22,7 @@ Custom Pi extensions and skills I find useful.
 | [deliver](skills/deliver/SKILL.md) | Implement a change, get an independent review and open a draft PR. |
 | [draft-pr](skills/draft-pr/SKILL.md) | Write or revise a pull request title and description. |
 | [draft-skills](skills/draft-skills/SKILL.md) | Write and refine agent skills. |
+| [roam](skills/roam/SKILL.md) | Delegate to native Pi Roam subagents. |
 | [herdr](skills/herdr/SKILL.md) | Manage terminals and child agents in Herdr. |
 | [implement](skills/implement/SKILL.md) | Implement and verify a change. |
 | [mermaid](skills/mermaid/SKILL.md) | Write and fix Mermaid diagrams. |

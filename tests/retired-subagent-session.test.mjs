@@ -37,14 +37,24 @@ try {
   assert.match(delegation, /installed-by: herdr-chat/);
   for (const path of ["research/SKILL.md", "plan/SKILL.md", "plan/references/collaboration.md",
     "implement/SKILL.md", "review/SKILL.md", "review/references/orchestration.md",
-    "peer-review/SKILL.md", "deliver/SKILL.md", "engineering/delegation.md"]) {
+    "peer-review/SKILL.md", "deliver/SKILL.md"]) {
     const guidance = await readFile(join(agentDir, "skills", path), "utf8");
     assert.doesNotMatch(guidance, /HC_TERMINAL_ID|herdr|workflow-progress|hc send|anthropic\/claude|openai-codex\//i, path);
   }
   assert.match(delegation, /missing .* blocks the assignment/i);
-  assert.match(delegation, /Independent review.*anthropic\/claude-opus-5-6/);
-  assert.match(delegation, /Planning.*openai-codex\/gpt-6\.3-astra/);
-  assert.match(delegation, /Implementation and fixes.*openai-codex\/gpt-6\.2-sol/);
+  const shared = await readFile(join(agentDir, "skills/engineering/delegation.md"), "utf8");
+  const roam = await readFile(join(agentDir, "skills/roam/SKILL.md"), "utf8");
+  const models = await readFile(join(agentDir, "skills/engineering/model-selection.md"), "utf8");
+  assert.ok(shared.includes("../roam/SKILL.md") && shared.includes("../herdr/references/delegation.md"));
+  for (const route of [delegation, roam, shared]) {
+    assert.ok(route.includes("model-selection.md"));
+    assert.doesNotMatch(route, /anthropic\/claude|openai-codex\//);
+  }
+  assert.match(roam, /Only the main agent spawns/);
+  assert.match(roam, /pi__subagents__tools/);
+  assert.match(models, /Independent review.*anthropic\/claude-opus-5-6/);
+  assert.match(models, /Planning.*openai-codex\/gpt-6\.3-astra/);
+  assert.match(models, /Implementation and fixes.*openai-codex\/gpt-6\.2-sol/);
   const agyReview = await readFile(join(agentDir, "skills/agy-review/SKILL.md"), "utf8");
   assert.match(agyReview, /references\/delegation\.md/);
   assert.match(agyReview, /references\/child-setup\.md/, "Main recipe delegates launch mechanics to child setup");
@@ -83,7 +93,7 @@ try {
     assert.deepEqual(resourceLoader.getExtensions().errors, []);
     const skills = resourceLoader.getSkills();
     assert.deepEqual(skills.diagnostics, []);
-    for (const name of ["herdr", "deliver", "plan", "implement", "review", "peer-review", "agy-review"]) {
+    for (const name of ["herdr", "roam", "deliver", "plan", "implement", "review", "peer-review", "agy-review"]) {
       assert.equal(skills.skills.filter(skill => skill.name === name).length, 1, `${name} discovered from copied resources`);
     }
     assert.ok(!skills.skills.some(skill => ["orchestrate", "pi-session", "handoff"].includes(skill.name)), "No separate old or new handoff skill");

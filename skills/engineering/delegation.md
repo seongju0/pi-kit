@@ -11,7 +11,7 @@ Keep dependent decisions together. Don’t delegate a step that only repeats the
 
 ## Assignment and return
 
-Use the environment’s supported delegation route and local model guidance. Honor explicit selections. If required delegation is unavailable, report the blocker; don’t substitute a different model, launch an independent session or claim independent review.
+**Choose the host before the worker.** In Pi Roam, read [Roam](../roam/SKILL.md). In Herdr Pi, read [Core delegation](../herdr/references/delegation.md). Both use [Pi stage models](model-selection.md). Elsewhere follow the host’s supported route and model policy. Never replace a blocked assignment with another launcher, independent session or self-review.
 
 Give each worker the outcome, source revision and relevant context, allowed effects, exclusions, checks, return channel and stop condition. Workers don’t inherit approvals. For ongoing collaboration, identify who owns each decision and where to return results. Recheck the recipient before sending; a previous address or report is not current authority.
 

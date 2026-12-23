@@ -96,9 +96,9 @@ try {
     try { await readFile(join(packaged, "skills", entry.name, "SKILL.md")); skillDirectories.push(entry.name); }
     catch (error) { if (error.code !== "ENOENT") throw error; }
   }
-  assert.equal(skills.skills.length, 13, "Preserve the selected discovered skill inventory");
+  assert.equal(skills.skills.length, 14, "Preserve the selected discovered skill inventory");
   assert.deepEqual(skills.skills.map(skill => skill.name).sort(), skillDirectories.sort());
-  for (const name of ["research", "plan", "deliver", "review"]) assert.equal(skills.skills.filter(skill => skill.name === name).length, 1);
+  for (const name of ["research", "plan", "deliver", "review", "roam"]) assert.equal(skills.skills.filter(skill => skill.name === name).length, 1);
   assert.ok(!skills.skills.some(skill => skill.name === "search-browser"), "Retired Search browser skill is not discovered");
   assert.ok(!skills.skills.some(skill => ["engineering", "to-linear", "context"].includes(skill.name)));
   console.log(`PASS: stock local Pi package discovers two extension owners and ${skills.skills.length} skills from ${files.length} npm dry-run files; optional resources ship without auto-loading.`);

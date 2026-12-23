@@ -11,7 +11,7 @@ Read [Shared code-change guidance](../engineering/code-changes.md) first.
 
 ## 1. Check the real flow
 
-**Confirm who writes the code.** For standalone builds, delivery and subsequent fixes, follow the environment’s implementation model selection and [delegation rules](../engineering/delegation.md). If a model is specified, verify it before editing. If the parent is on another model, it assigns the work to the selected model when authorized. Give the worker the verified [implementation steps](../plan/SKILL.md#4-write-the-implementation-steps), exclusions, checks and stop conditions, not a conversation summary. The worker reports a mismatch rather than delegating again. If the required route or model is unavailable, report the blocker rather than silently switching.
+**Confirm who writes the code.** Check [stage models](../engineering/model-selection.md) before builds and fixes, standalone or under Deliver. When [delegating](../engineering/delegation.md), give the worker verified [implementation steps](../plan/SKILL.md#4-write-the-implementation-steps), exclusions, checks and stop conditions, not a conversation summary.
 
 Read project instructions, context, affected code and tests. Confirm worktree, caller behavior, constraints, permissions, checks and stop condition before editing.
 

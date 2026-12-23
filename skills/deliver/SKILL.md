@@ -17,7 +17,7 @@ Read [Shared code-change guidance](../engineering/code-changes.md) first.
 
 On stage entry, parent and child read the linked skill fully and follow its reference triggers. Prefer advertised absolute paths, otherwise sibling links. Report missing prerequisites; don't invent guidance.
 
-Follow [Delegation](../engineering/delegation.md) and the active environment’s launch rules. Honor explicit reviewer and model choices. Workers report to their immediate parent; only a review coordinator with explicit permission can assign specialist passes. Never substitute self-review for independent review.
+Follow [Delegation](../engineering/delegation.md) and the active environment’s launch rules. Honor explicit reviewer and model choices. Workers report to their immediate parent. Only the authorized review coordinator chooses specialist passes; the host determines who launches them. Never substitute self-review for independent review.
 
 ## 1. Accept the approach
 

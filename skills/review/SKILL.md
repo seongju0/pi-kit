@@ -17,7 +17,7 @@ For React/Next, apply `vercel-react-best-practices`; add `vercel-composition-pat
 
 ## 2. Whole before parts
 
-Follow [Review coordination](references/orchestration.md) for independent perspectives, stable source and handoffs. A delegated coordinator needs explicit bounded launch permission. Never nest coordinators.
+Follow [Review coordination](references/orchestration.md) for independent perspectives, stable source and handoffs. A delegated coordinator needs explicit permission for specialist passes. Never nest coordinators.
 
 **Leaves never launch agents.** Cover the assigned perspective or full review. Check source independently, challenge earlier reports, flag material issues outside focus without duplicating the audit. State remaining coverage.
 

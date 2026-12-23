@@ -4,7 +4,7 @@ For standalone, peer and delivery review. The coordinator owns coverage and synt
 
 ## Choose the role and depth
 
-The current review owner coordinates unless the caller delegates coordination. A direct review or peer-review request includes the bounded read-only specialist delegation unless narrowed. Tools and skill loading grant nothing. Delegated coordinators need explicit leaf permission; never launch a coordinator under a coordinator.
+Check [stage models](../../engineering/model-selection.md) for independent review. The current review owner coordinates unless the caller delegates coordination. A direct review or peer-review request includes the bounded read-only specialist delegation unless narrowed. Tools and skill loading grant nothing. Delegated coordinators need explicit permission for specialist passes. If only the parent can launch, request each pass from the parent and wait for its full report. Never nest coordinators.
 
 Cover design, correctness, local readability and tests in every review. These are questions, not a required number of agents.
 

@@ -3,6 +3,7 @@
 Shared reasoning for the flat stage skills, not an independently discoverable skill or workflow:
 
 - [Delegation](delegation.md): when to split work, bound assignments and verify returns.
+- [Pi stage models](model-selection.md): who plans, implements and reviews in Roam and Herdr Pi.
 - [Code changes](code-changes.md): caller-to-consumer reasoning, necessity and scope boundaries.
 - [Codebase design](codebase-design.md): ownership, caller contracts and consequential structural choices.
 - [Tests](tests.md): scenarios, assertions and retained regression protection.

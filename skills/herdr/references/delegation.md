@@ -8,18 +8,7 @@ Read [Herdr](../SKILL.md) and `hc --skill`. Verify and save the parent's exact `
 
 For Herdr delegation, missing `HC_TERMINAL_ID`, Core, template or launcher blocks the assignment. Don't substitute another launcher, model or independent session. Required independent review cannot become parent-only delivery.
 
-### Pi stage models
-
-Honor explicit overrides. Otherwise use these defaults:
-
-| Responsibility | Model |
-| --- | --- |
-| Planning | `openai-codex/gpt-6.3-astra` |
-| Implementation and fixes, standalone or under Deliver | `openai-codex/gpt-6.2-sol` |
-| Independent review, including specialists | `anthropic/claude-opus-5-6` |
-| Delegated publication | Parent’s observed physical model |
-
-The implementation model writes the code, not just the tests or report. If the parent uses another model, keep it as coordinator and assign the build to the implementation model. Verify the writer’s model before edits. Leave thinking unset unless specified. Explicit AGY review follows [AGY review](../../agy-review/SKILL.md).
+Use [Pi stage models](../../engineering/model-selection.md). Leave thinking unset unless specified. Explicit AGY review follows [AGY review](../../agy-review/SKILL.md).
 
 ### One assignment, one full report
 

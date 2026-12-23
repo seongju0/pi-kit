@@ -7,8 +7,8 @@ description: Settle an approach and produce a codebase-verified, implementation-
 
 Write a spec a smaller model can implement in a fresh session without guessing product behavior or architecture. Start from a request, settled conversation or research. Stop before implementation.
 
-- Read [Shared code-change guidance](../engineering/code-changes.md) first.
-- Investigate missing evidence as part of planning. For an independent check of competing approaches, ownership boundaries or irreversible effects, follow [Planning collaboration](references/collaboration.md). A delegated planner is a leaf.
+- Read [Shared code-change guidance](../engineering/code-changes.md) and check [who plans](../engineering/model-selection.md) first.
+- Investigate missing evidence as part of planning. For delegated planning or an independent check of competing approaches, ownership boundaries or irreversible effects, follow [Planning collaboration](references/collaboration.md). A delegated planner is a leaf.
 
 ## 1. Agree the direction
 

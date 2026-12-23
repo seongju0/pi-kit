@@ -120,7 +120,7 @@ try {
   for (const relative of [
     ...coreSkillDirs.map(dir => `${basename(dir)}/SKILL.md`),
     "peer-review/README.md", "engineering/README.md",
-    "engineering/delegation.md",
+    "engineering/delegation.md", "engineering/model-selection.md",
     "engineering/code-changes.md", "engineering/codebase-design.md",
     "engineering/tests.md", "engineering/mocking.md", "engineering/observability.md",
     "agy-review/references/interactive-session.md",
