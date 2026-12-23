@@ -6,7 +6,8 @@
   "description": "Standalone shared skills and normal Pi extensions",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.pi.json",
-    "test": "node scripts/test-resources.mjs"
+    "test": "node scripts/test-resources.mjs",
+    "check:roam": "node scripts/check-roam.mjs"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "1.8.0",
@@ -25,6 +26,13 @@
     "skills/",
     "extensions/",
     "defaults/",
+    "plugin.json",
+    "plugin.ts",
+    "worker.ts",
+    "server.ts",
+    "contract.ts",
+    "web.ts",
+    "roam/",
     "licenses/",
     "LICENSE",
     "README.md",
@@ -45,7 +53,13 @@
     "@earendil-works/pi-coding-agent": "*",
     "@earendil-works/pi-ai": "*",
     "@earendil-works/pi-agent-core": "*",
+    "@earendil-works/pi-roam": "^1.10.0",
     "@earendil-works/pi-tui": "*",
     "typebox": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-roam": {
+      "optional": true
+    }
   }
 }

@@ -13,6 +13,29 @@ Custom Pi extensions and skills I find useful.
 | [no-sleep](extensions/no-sleep/README.md) | Prevent idle sleep on macOS while Pi is running. | No |
 | [view](extensions/view/README.md) | Open a file or directory in an editor. | No |
 
+## Optional Pi Roam plugin
+
+`seongju.pi-kit` is separate from the stock Pi defaults. Roam Settings lists
+its two capabilities separately:
+
+- **Kit tasks** keeps a task board for the current session only. Only completed
+  prerequisites unblock dependent tasks.
+- **Kit web search** uses a Roam provider account with a stored Codex OAuth
+  sign-in or Anthropic API key. Custom provider configuration and model overrides
+  are not supported. Only the query and optional purpose are sent as user input,
+  not the rest of the conversation. Do not include private or sensitive data.
+
+For offline development checks, use Node 26.15.1 or newer in the Node 26 line,
+this checkout’s existing dev dependencies, and an installed Roam 1.10 SDK:
+
+```sh
+PI_ROAM_DIR="/path/to/node_modules/@earendil-works/pi-roam" npm run check:roam
+```
+
+The command typechecks and runs the Roam SDK’s `plugin check` and synthetic tests
+in a temporary copy. It does not install dependencies, activate the plugin, or
+use a running Roam server.
+
 ## Skills
 
 | Skill | Description |

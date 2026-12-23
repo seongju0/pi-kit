@@ -1,0 +1,9 @@
+{
+  "$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+  "name": "seongju.pi-kit",
+  "version": "0.7.0",
+  "title": "Pi Kit",
+  "description": "Optional Pi Kit tools for Pi Roam.",
+  "requires": ["pi.harness", "pi.providers", "pi.sessions"],
+  "default": "off"
+}

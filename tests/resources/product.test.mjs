@@ -30,6 +30,14 @@ try {
     assert.equal(manifest.dependencies?.[name], undefined, "Pi supplies its own runtime packages");
     assert.equal(manifest.devDependencies[name], name === "typebox" ? "1.3.27" : "1.8.0");
   }
+  const roam = "@earendil-works/pi-roam";
+  assert.equal(manifest.peerDependencies[roam], "^1.10.0");
+  assert.equal(manifest.peerDependenciesMeta[roam].optional, true);
+  assert.equal(manifest.dependencies?.[roam], undefined, "Stock Pi does not install the Roam SDK");
+  const plugin = JSON.parse(await readFile(join(resourceRoot, "plugin.json"), "utf8"));
+  assert.equal(plugin.name, "seongju.pi-kit");
+  assert.equal(plugin.version, manifest.version);
+  assert.equal(plugin.default, "off", "Roam does not enable Pi Kit by default");
   const [inventory] = JSON.parse(execFileSync("npm", ["pack", "--dry-run", "--json", "--ignore-scripts"], { cwd: resourceRoot, encoding: "utf8", env: { ...process.env, npm_config_cache: join(scratch, "npm-cache") } }));
   const files = inventory.files.map(file => file.path).sort();
   assert.ok(files.length > 0);
@@ -53,8 +61,13 @@ try {
       if (entry.isDirectory()) await walk(path); else if (entry.isFile()) expectedResources.push(path);
     }
   };
-  await walk("skills"); await walk("extensions");
-  assert.deepEqual(files.filter(path => path.startsWith("skills/") || path.startsWith("extensions/")), expectedResources.sort(), "Complete resource helpers/references ship, not just TS entry files");
+  const resourceDirectories = ["skills", "extensions", "roam"];
+  for (const directory of resourceDirectories) await walk(directory);
+  assert.deepEqual(files.filter(path => resourceDirectories.some(dir => path.startsWith(`${dir}/`))), expectedResources.sort(), "Complete resource helpers/references ship, not just TS entry files");
+  for (const file of ["plugin.json", "plugin.ts"]) assert.ok(files.includes(file), `Shipped ${file}`);
+  for (const file of await readdir(resourceRoot)) {
+    if (["worker.ts", "server.ts", "contract.ts", "web.ts"].includes(file)) assert.ok(files.includes(file), `Shipped ${file}`);
+  }
   for (const path of files) {
     await mkdir(dirname(join(packaged, path)), { recursive: true });
     await copyFile(join(resourceRoot, path), join(packaged, path));

@@ -2,7 +2,7 @@ import { addSource, checkAnswer, instructions, post, prompt, usage, type SearchA
 
 export async function searchAnthropic(request: SearchRequest): Promise<SearchAnswer> {
   const response = await post(request, {
-    model: request.model.id, max_tokens: 3000,
+    model: request.modelId, max_tokens: 3000,
     system: instructions,
     tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 5 }],
     messages: [{ role: "user", content: prompt(request.query, request.purpose) }],
@@ -40,7 +40,7 @@ export async function searchAnthropic(request: SearchRequest): Promise<SearchAns
   checkAnswer(answer, sources);
   return {
     answer, sources,
-    usage: usage(request.model, {
+    usage: usage({
       input: payload.usage?.input_tokens ?? 0, output: payload.usage?.output_tokens ?? 0,
       cacheRead: payload.usage?.cache_read_input_tokens ?? 0, cacheWrite: payload.usage?.cache_creation_input_tokens ?? 0,
     }),

@@ -2,11 +2,14 @@
 // Real extension entry point and provider adapters. Stand-in Pi host registry; only HTTP is replaced.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = process.env.PI_TEST_PACKAGE_ROOT ?? join(execFileSync('npm', ['root', '-g'], { encoding: 'utf8' }).trim(), '@earendil-works/pi-coding-agent');
 const { loadExtensions, createExtensionRuntime } = await import(pathToFileURL(join(root, 'dist/core/extensions/loader.js')));
-const loaded = await loadExtensions([join(dirname(fileURLToPath(import.meta.url)), '../index.ts')], process.cwd(), undefined, createExtensionRuntime());
+const sourceDir = join(dirname(fileURLToPath(import.meta.url)), '..');
+const loaded = await loadExtensions([join(sourceDir, 'index.ts')], process.cwd(), undefined, createExtensionRuntime());
 assert.deepEqual(loaded.errors, []);
 const tool = loaded.extensions[0].tools.get('web_search').definition;
 const cost = { input: 1, output: 2, cacheRead: 0.1, cacheWrite: 1.25 };
@@ -50,6 +53,7 @@ function codexResponse() {
   // Real streaming frames may cross byte and Unicode boundaries, including the final output-empty event.
   return new Response(new ReadableStream({ start(controller) { for (let i = 0; i < bytes.length; i += 13) controller.enqueue(bytes.slice(i, i + 13)); controller.close(); } }));
 }
+const standalone = await mkdtemp(join(tmpdir(), 'web-search-test-'));
 try {
   // Follow Anthropic, retain native citations and contiguous text; propagate usage/cancellation signal.
   const controller = new AbortController();
@@ -60,6 +64,7 @@ try {
   assert.equal(a.structuredContent.answer, 'Reserved for documentation [1].');
   assert.deepEqual(a.structuredContent.sources, [source]);
   assert.equal(a.usage.totalTokens, 130);
+  assert.ok(Math.abs(a.usage.cost.total - 0.00016) < 1e-12);
   assert.equal(calls.at(-1).options.signal, controller.signal);
   assert.equal(calls.at(-1).url, 'https://api.anthropic.com/v1/messages');
   assert.equal(calls.at(-1).options.redirect, 'error');
@@ -105,5 +110,44 @@ try {
   await new Promise(resolve => setImmediate(resolve));
   aborted.abort(new Error('Search cancelled'));
   await assert.rejects(pending, /Search cancelled/);
-  console.log('Web search flows passed: both provider families, native evidence, streamed item recovery, explicit override, provider failure/no fallback, endpoint boundary, cancellation.');
-} finally { globalThis.fetch = originalFetch; }
+  // Import the shared entry directly from a copy with no stock extension or SDK.
+  for (const file of ['search.ts', 'anthropic.ts', 'codex.ts', 'shared.ts']) {
+    await copyFile(join(sourceDir, file), join(standalone, file));
+  }
+  const { DEFAULT_MODELS, runSearch } = await import(pathToFileURL(join(standalone, 'search.ts')));
+  assert.deepEqual(DEFAULT_MODELS, { anthropic: 'claude-haiku-4-5', codex: 'gpt-6-luna' });
+  const legacy = {
+    provider: 'codex', credentialProvider: 'openai-codex',
+    model: { id: DEFAULT_MODELS.codex, api: 'openai-codex-responses', baseUrl: 'https://chatgpt.com/backend-api' },
+    auth: {
+      apiKey: `e30.${Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'test-account' } })).toString('base64url')}.synthetic`,
+      baseUrl: 'https://chatgpt.com/backend-api/',
+      headers: { 'x-client-request-id': 'test-request', 'x-omitted': null },
+    },
+    query: 'Example domains',
+  };
+  response = codexResponse();
+  const direct = await runSearch(legacy);
+  assert.deepEqual(direct.sources, [source]);
+  assert.equal(direct.usage.totalTokens, 130);
+  const request = calls.at(-1);
+  assert.equal(request.url, 'https://chatgpt.com/backend-api/codex/responses');
+  assert.equal(request.options.redirect, 'error');
+  assert.equal(request.options.headers.authorization, `Bearer ${legacy.auth.apiKey}`);
+  assert.equal(request.options.headers['chatgpt-account-id'], 'test-account');
+  assert.equal(request.options.headers['x-client-request-id'], 'test-request');
+  assert.equal(request.options.headers['x-omitted'], undefined);
+
+  const beforeRejected = calls.length;
+  await assert.rejects(runSearch({ ...legacy, model: { ...legacy.model, baseUrl: 'https://gateway.example/v1' } }), /official Anthropic and OpenAI/);
+  await assert.rejects(runSearch({ ...legacy, auth: { ...legacy.auth, baseUrl: 'https://gateway.example/v1' } }), /official Anthropic and OpenAI/);
+  await assert.rejects(runSearch({ ...legacy, credentialProvider: 'openai' }), /official Anthropic and OpenAI/);
+  await assert.rejects(runSearch({ ...legacy, auth: { apiKey: 'not-a-token' } }), /no ChatGPT account ID/);
+  await assert.rejects(runSearch({ ...legacy, signal: aborted.signal }), /Search cancelled/);
+  assert.equal(calls.length, beforeRejected, 'do not send requests for rejected shared inputs');
+
+  console.log('Web search flows passed: stock and standalone imports, all three official endpoints, usage, native evidence, streaming, provider failure/no fallback, endpoint boundary, cancellation.');
+} finally {
+  globalThis.fetch = originalFetch;
+  await rm(standalone, { recursive: true, force: true });
+}

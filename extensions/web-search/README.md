@@ -18,7 +18,7 @@ The result also names the provider and model. Each source has a `title` and `url
 | `anthropic` | Anthropic API key | `claude-haiku-4-5` |
 | `openai` or `openai-codex` | OpenAI subscription | `gpt-6-luna` |
 
-For another provider, specify `provider: "anthropic"` or `provider: "codex"`. Pass an exact `model` ID to override the [default](index.ts) for one call. Changing the helper doesn’t change your conversation model.
+For another provider, specify `provider: "anthropic"` or `provider: "codex"`. Pass an exact `model` ID to override the [default](search.ts) for one call. Changing the helper doesn’t change your conversation model.
 
 Pi handles credentials and OAuth refresh. An explicit Codex request from another provider selects configured `openai` auth first, otherwise legacy `openai-codex`. OpenAI API keys, Anthropic OAuth, custom gateways and redirects aren’t supported.
 

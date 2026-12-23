@@ -31,7 +31,7 @@ async function completedResponse(response: Response) {
 
 export async function searchCodex(request: SearchRequest): Promise<SearchAnswer> {
   const response = await post(request, {
-    model: request.model.id, instructions,
+    model: request.modelId, instructions,
     input: [{ role: "user", content: [{ type: "input_text", text: prompt(request.query, request.purpose) }] }],
     tools: [{ type: "web_search" }], tool_choice: "required",
     include: ["web_search_call.action.sources"], store: false, stream: true,
@@ -62,7 +62,7 @@ export async function searchCodex(request: SearchRequest): Promise<SearchAnswer>
   const cached = payload.usage?.input_tokens_details?.cached_tokens ?? 0;
   return {
     answer, sources,
-    usage: usage(request.model, {
+    usage: usage({
       input: (payload.usage?.input_tokens ?? 0) - cached, output: payload.usage?.output_tokens ?? 0, cacheRead: cached,
     }),
   };
