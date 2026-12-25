@@ -1,6 +1,6 @@
 # Parent-owned chat children
 
-Core owns terminals, parenting, status and transport. Herdr Chat hosts stock Pi/AGY tools, trust and dialogs. Stage skills own tasks and acceptance. This isn't a permission sandbox.
+Core owns terminals, parenting, status and transport. Herdr Chat hosts stock Pi tools, trust and dialogs. Stage skills own tasks and acceptance. This isn't a permission sandbox.
 
 ## Before launch
 
@@ -8,7 +8,7 @@ Read [Herdr](../SKILL.md) and `hc --skill`. Verify and save the parent's exact `
 
 For Herdr delegation, missing `HC_TERMINAL_ID`, Core, template or launcher blocks the assignment. Don't substitute another launcher, model or independent session. Required independent review cannot become parent-only delivery.
 
-Use [Pi stage models](../../engineering/model-selection.md). Leave thinking unset unless specified. Explicit AGY review follows [AGY review](../../agy-review/SKILL.md).
+Use [Pi stage models](../../engineering/model-selection.md). Leave thinking unset unless specified.
 
 ### One assignment, one full report
 
@@ -46,7 +46,7 @@ Record the returned ID. Confirm a live, non-error terminal labelled `herdr-chat.
 
 ### Configured default launch
 
-Without an exact model, use `pi-chat` or, for authorized ordinary AGY work, `agy-chat`. [AGY reviews](../../agy-review/SKILL.md) follow their reviewer-only direct-launch policy instead of this preset-task route.
+Without an exact model, use `pi-chat`.
 
 ```text
 hc run --bg --json --parent <PARENT> --name <role> --cwd <absolute worktree> pi-chat <single first task>

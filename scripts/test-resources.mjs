@@ -60,7 +60,6 @@ try {
   assert.equal(basename(dirname(taskExt[0].path)), "task");
   assert.ok(!loaded.extensions.some(extension => extension.tools.has("orchestration") || extension.commands.has("orchestrate")));
   assert.equal(loaded.extensions.filter(extension => extension.tools.has("subagent")).length, 0, "Retired manager is not discovered");
-  assert.equal(loaded.extensions.filter(extension => extension.tools.has("agy_review")).length, 0, "Retired AGY runtime is not discovered");
   assert.ok(!loaded.extensions.some(extension => extension.tools.has("handoff_start") || extension.commands.has("handoff")));
   assert.ok(!loaded.extensions.some(extension => extension.tools.has("pi_session_start")), "No executable compatibility alias");
   await assert.rejects(access(join(env.PI_CODING_AGENT_DIR, "extensions/pi-session")), { code: "ENOENT" });
@@ -102,7 +101,7 @@ try {
   assert.equal(skills.skills.length, skillDirs.length);
   assert.ok(!skills.skills.some(skill => skill.name === "to-linear"), "Personal work skill is local-only, not part of the portable catalog");
   await assert.rejects(access(join(env.PI_CODING_AGENT_DIR, "skills/to-linear")), { code: "ENOENT" });
-  for (const name of ["plan", "research", "herdr", "agy-review", "draft-pr", "peer-review", "implement", "mermaid", "draft-skills"]) {
+  for (const name of ["plan", "research", "herdr", "draft-pr", "peer-review", "implement", "mermaid", "draft-skills"]) {
     const renamed = skills.skills.filter(skill => skill.name === name);
     assert.equal(renamed.length, 1, `Copied catalog exposes exactly one ${name} skill`);
     assert.equal(renamed[0].filePath, join(env.PI_CODING_AGENT_DIR, "skills", name, "SKILL.md"));
@@ -123,8 +122,6 @@ try {
     "engineering/delegation.md", "engineering/model-selection.md",
     "engineering/code-changes.md", "engineering/codebase-design.md",
     "engineering/tests.md", "engineering/mocking.md", "engineering/observability.md",
-    "agy-review/references/interactive-session.md",
-    "agy-review/references/child-setup.md",
     "herdr/references/delegation.md",
     "review/references/orchestration.md",
     "plan/references/collaboration.md",
@@ -176,7 +173,7 @@ try {
     if (result.error) throw result.error;
     assert.equal(result.status, 0, `${suite} flow checks failed`);
   }
-  console.log(`\nPASS: copied-resource discovery, ${suites} retained extension suites, checkout flows, native Mermaid and retired-manager/AGY-review session checks; temporary state only.`);
+  console.log(`\nPASS: copied-resource discovery, ${suites} retained extension suites, checkout flows, native Mermaid and legacy session restoration; temporary state only.`);
 } finally {
   for (const [key, value] of Object.entries(before)) {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;

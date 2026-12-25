@@ -32,7 +32,7 @@ Check `pi list`, `pi config`, explicit paths and symlinks, including broken ones
 
 Pi records the package in `settings.json` without copying files or installing dependencies. Later source edits affect future loads. Personal paths resolve from the agent directory (`PI_CODING_AGENT_DIR`, SDK `agentDir` or `~/.pi/agent`); project paths resolve from `.pi`. Check the resulting entry before merging settings.
 
-Keep skill directories and sibling references together. Preserve AGY’s shared skill links; Pi extensions aren’t AGY plugins. Browser integrations are separate. Keep profile choices local and automated tests isolated. If a required browser or skill is missing, report it rather than switching tools.
+Keep skill directories and sibling references together. Browser integrations are separate. Keep profile choices local and automated tests isolated. If a required browser or skill is missing, report it rather than switching tools.
 
 ## Merge instructions where Pi reads them
 

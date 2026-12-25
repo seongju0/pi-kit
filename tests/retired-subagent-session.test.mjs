@@ -55,17 +55,6 @@ try {
   assert.match(models, /Independent review.*anthropic\/claude-opus-5-6/);
   assert.match(models, /Planning.*openai-codex\/gpt-6\.3-astra/);
   assert.match(models, /Implementation and fixes.*openai-codex\/gpt-6\.2-sol/);
-  const agyReview = await readFile(join(agentDir, "skills/agy-review/SKILL.md"), "utf8");
-  assert.match(agyReview, /references\/delegation\.md/);
-  assert.match(agyReview, /references\/child-setup\.md/, "Main recipe delegates launch mechanics to child setup");
-  assert.match(agyReview, /review\/references\/orchestration\.md/);
-  assert.doesNotMatch(agyReview, /agy_review|first_message\.sent/);
-  assert.match(agyReview, /all tool requests/i, "Review-child permission policy discloses its full scope");
-  const agySetup = await readFile(join(agentDir, "skills/agy-review/references/child-setup.md"), "utf8");
-  assert.match(agySetup, /--provider agy -- --dangerously-skip-permissions/, "All review children share the explicit provider-args launch");
-  assert.match(delegation, /\[AGY reviews\]\([^)]*\) follow their reviewer-only direct-launch policy instead of this preset-task route/, "Generic preset guidance must not override the reviewer launch");
-  const interactiveReview = await readFile(join(agentDir, "skills/agy-review/references/interactive-session.md"), "utf8");
-  assert.match(interactiveReview, /Never pass `--dangerously-skip-permissions`/, "Interactive reviews do not inherit the Core-child policy");
   const modelRuntime = await sdk.ModelRuntime.create({ authPath: join(agentDir, "auth.json"), modelsPath: null,
     modelsStorePath: join(agentDir, "models-store.json"), allowModelNetwork: false, refreshOnCreate: false });
   await modelRuntime.setRuntimeApiKey("anthropic", "synthetic-offline-only");
@@ -77,7 +66,7 @@ try {
   const assistant = content => ({ role: "assistant", content, api: model.api, provider: model.provider, model: model.id,
     usage, stopReason: "stop", timestamp });
   const supported = ["read", "bash", "edit", "write", "task", "web_search"];
-  const retired = ["subagent", "agy_review", "pi_session_start", "handoff_start", "workflow", "orchestration"];
+  const retired = ["subagent", "pi_session_start", "handoff_start", "workflow", "orchestration"];
 
   // These effects are outside this offline scenario. Do not substitute history,
   // discovery, session projection or extension lifecycle decisions. The async
@@ -93,7 +82,7 @@ try {
     assert.deepEqual(resourceLoader.getExtensions().errors, []);
     const skills = resourceLoader.getSkills();
     assert.deepEqual(skills.diagnostics, []);
-    for (const name of ["herdr", "roam", "deliver", "plan", "implement", "review", "peer-review", "agy-review"]) {
+    for (const name of ["herdr", "roam", "deliver", "plan", "implement", "review", "peer-review"]) {
       assert.equal(skills.skills.filter(skill => skill.name === name).length, 1, `${name} discovered from copied resources`);
     }
     assert.ok(!skills.skills.some(skill => ["orchestrate", "pi-session", "handoff"].includes(skill.name)), "No separate old or new handoff skill");
@@ -115,16 +104,6 @@ try {
     append("old-state", { type: "custom", customType: "subagent-state", data: { stateOnly: "LEGACY_STATE_ONLY", children: [{ id: "old-child", state: "running" }] } });
     append("old-report", { type: "custom_message", customType: "subagent-report", content: "Historical full delegated report: synthetic evidence, not new approval", display: true,
       details: { childId: "old-child", resultPath: "/synthetic/historical-report.md" } });
-    append("agy-call", { type: "message", message: { ...assistant([{ type: "toolCall", id: "agy-tool-id", name: "agy_review",
-      arguments: { action: "spawn", name: "historical-agy", cwd, target: "synthetic", assignment: "Historical AGY review: never replay",
-        permissions: "read-only", context: { mode: "none" } } }]), stopReason: "toolUse" } });
-    append("agy-result", { type: "message", message: { role: "toolResult", toolCallId: "agy-tool-id", toolName: "agy_review",
-      content: [{ type: "text", text: "Historical AGY reviewer accepted" }], details: { reviewerId: "old-reviewer", runId: "old-run", accepted: true, state: "starting" },
-      isError: false, timestamp } });
-    append("agy-state", { type: "custom", customType: "agy-review-state", data: { stateOnly: "LEGACY_AGY_STATE_ONLY" } });
-    append("agy-report", { type: "custom_message", customType: "agy-review-report", display: true,
-      content: "Historical AGY review report: synthetic evidence, not new approval\nFull report: /synthetic/agy-report.md",
-      details: { resultPath: "/synthetic/agy-report.md" } });
     append("pi-start-call", { type: "message", message: { ...assistant([{ type: "toolCall", id: "old-pi-start", name: "pi_session_start",
       arguments: { name: "historical independent chat", task: "Historical handoff: never replay", permissions: "Historical evidence only" } }]), stopReason: "toolUse" } });
     append("pi-start-result", { type: "message", message: { role: "toolResult", toolCallId: "old-pi-start", toolName: "pi_session_start",
@@ -175,16 +154,10 @@ try {
     assert.deepEqual(oldCall?.content, entries.find(entry => entry.id === "old-call").message.content, "Literal historical call reaches model boundary unchanged");
     const oldResult = history.find(message => message.role === "toolResult" && message.toolName === "subagent" && message.toolCallId === "old-tool-id");
     assert.deepEqual(oldResult?.content, [{ type: "text", text: "Historical accepted worker" }], "Old result reaches boundary without execution");
-    const agyCall = history.find(message => message.role === "assistant" && message.content.some(block => block.type === "toolCall" && block.id === "agy-tool-id"));
-    assert.deepEqual(agyCall?.content, entries.find(entry => entry.id === "agy-call").message.content, "Literal AGY call survives without a live tool");
-    const agyResult = history.find(message => message.role === "toolResult" && message.toolCallId === "agy-tool-id");
-    assert.deepEqual(agyResult, entries.find(entry => entry.id === "agy-result").message, "AGY result reaches boundary unchanged");
     const piCall = history.find(message => message.role === "assistant" && message.content.some(block => block.type === "toolCall" && block.id === "old-pi-start"));
     assert.deepEqual(piCall?.content, entries.find(entry => entry.id === "pi-start-call").message.content, "Literal retired Pi call survives without an alias");
     const piResult = history.find(message => message.role === "toolResult" && message.toolCallId === "old-pi-start");
     assert.deepEqual(piResult, entries.find(entry => entry.id === "pi-start-result").message, "Old native result stays readable, unchanged and inert");
-    assert.match(JSON.stringify(history), /Historical AGY review report/);
-    assert.ok(!JSON.stringify(history).includes("LEGACY_AGY_STATE_ONLY"), "AGY runtime state is not model instructions");
     assert.match(JSON.stringify(history), /Historical full delegated report/);
     assert.match(JSON.stringify(history), /Historical parent acknowledged report/);
     assert.equal(JSON.stringify(history).includes("Historical request summarized"), compacted, "Actual compaction projection is retained");
@@ -201,16 +174,14 @@ try {
     assert.deepEqual(manager.getEntries().slice(0, entries.length), entries, "Original entries survive continuation unchanged");
     assert.equal(manager.getSessionId(), id);
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "subagent").length, 1, "No historical tool replay");
-    assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "agy_review").length, 1, "No historical AGY replay");
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "pi_session_start").length, 1, "No historical native handoff replay");
     assert.equal(manager.getBranch().filter(entry => entry.type === "message" && entry.message.role === "toolResult" && entry.message.toolName === "handoff_start").length, 1, "No independent session replay");
     session.dispose(); session = undefined;
-    await assert.rejects(access(join(agentDir, "agy-reviews")), { code: "ENOENT" }, "No new reviewer outputs");
     await assert.rejects(access(join(agentDir, "subagents")), { code: "ENOENT" }, "No new manager outputs");
     mock.restoreAll(); syncBuiltinESMExports();
   }
   assert.deepEqual(attempts, [], "Opening/binding/continuing causes zero automatic processes or network requests");
-  console.log("PASS: real SDK preserves v3 legacy child history/compaction at the fake model boundary, discovers current skills/tools without subagent/agy_review, and does not relaunch children or create manager/reviewer outputs. Real-provider acceptance and Core routing remain unproved.");
+  console.log("PASS: real SDK preserves v3 legacy child history/compaction at the fake model boundary, discovers current skills/tools without the retired subagent tool, and does not relaunch children or create manager outputs. Real-provider acceptance and Core routing remain unproved.");
 } finally {
   session?.dispose();
   mock.restoreAll(); syncBuiltinESMExports();

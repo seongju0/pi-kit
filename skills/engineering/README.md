@@ -14,9 +14,9 @@ Shared reasoning for the flat stage skills, not an independently discoverable sk
 
 Copy this whole directory beside the consuming stage directories, preserving relative paths. It intentionally has no `SKILL.md`; do not register it as an entry point. Stage skills link directly to the references and specify when to read them; adopting the bundle does not require reading every document for every task.
 
-For Pi or Antigravity, make the sibling bundle available alongside the selected skills using that harness's resource paths. Copying Markdown does not supply external tools, framework skills or project test infrastructure. Preserve existing files and local changes when updating; merge shared agent instructions selectively rather than replacing personal guidance.
+Keep the sibling bundle alongside the selected skills. Copying Markdown does not supply external tools, framework skills or project test infrastructure. Preserve existing files and local changes when updating; merge shared agent instructions selectively rather than replacing personal guidance.
 
-There is no runtime, installer or manifest. Repository checks cover copied-resource discovery and local links, not fresh-agent behavior or Antigravity integration.
+There is no runtime, installer or manifest. Repository checks cover copied-resource discovery and local links, not fresh-agent behavior.
 
 ## Sources and adaptation
 

@@ -40,7 +40,6 @@ use a running Roam server.
 
 | Skill | Description |
 | --- | --- |
-| [agy-review](skills/agy-review/SKILL.md) | Get a second opinion from Antigravity. |
 | [checkout](skills/checkout/SKILL.md) | Cache remote Git repositories for inspection. |
 | [deliver](skills/deliver/SKILL.md) | Implement a change, get an independent review and open a draft PR. |
 | [draft-pr](skills/draft-pr/SKILL.md) | Write or revise a pull request title and description. |
